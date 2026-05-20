@@ -26,7 +26,7 @@ export function Modal({ visible = true, title, style, _tokens, _motion, children
   const contentStyle = useMemo(() => ({
     borderRadius: t.shape.radius.xl,
     padding: 20,
-    width: '100%' as const,
+    alignSelf: 'stretch' as const,
     ...toViewStyle(t.surface.modal),
     ...style,
   }), [t.surface.modal, style]);
@@ -38,19 +38,27 @@ export function Modal({ visible = true, title, style, _tokens, _motion, children
     : { ...blurProps, style: contentStyle };
 
   return (
-    <RNModal visible={visible} transparent animationType={motionProps ? 'none' : 'fade'} onRequestClose={onClose}>
-      <Pressable
-        accessibilityLabel="Close modal"
-        style={{ flex: 1, backgroundColor: `rgba(0,0,0,${t.opacity.backdrop})`, justifyContent: 'center', alignItems: 'center', paddingHorizontal: t.spacing.scale.md }}
-        onPress={onClose}
-      >
-        <Pressable testID={testID} onPress={() => {}} accessibilityRole="none" style={{ width: '100%' }}>
+    <RNModal
+      visible={visible}
+      transparent
+      statusBarTranslucent
+      navigationBarTranslucent
+      animationType={motionProps ? 'none' : 'fade'}
+      onRequestClose={onClose}
+    >
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: t.spacing.scale.md }}>
+        <Pressable
+          accessibilityLabel="Close modal"
+          style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: `rgba(0,0,0,${t.opacity.backdrop})` }}
+          onPress={onClose}
+        />
+        <View testID={testID} style={{ width: '100%', maxWidth: 560, zIndex: 1 }}>
           <ContentWrapper {...wrapperProps as any}>
             {title && <Text style={{ fontSize: t.typography.scale.lg.fontSize, fontWeight: t.typography.weight.bold, fontFamily: t.typography.fontFamily.heading, color: t.colors.text, marginBottom: t.spacing.scale.md }}>{title}</Text>}
             {children}
           </ContentWrapper>
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </RNModal>
   );
 }

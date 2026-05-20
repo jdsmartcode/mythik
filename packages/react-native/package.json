@@ -1,19 +1,18 @@
 {
   "name": "mythik-react-native",
-  "version": "0.1.0",
-  "description": "Preview React Native runtime for rendering Mythik JSON specs in Expo and React Native applications.",
+  "version": "0.1.5",
+  "description": "React Native runtime for rendering Mythik JSON-native app contracts in Expo and React Native applications.",
   "license": "Apache-2.0",
   "type": "module",
-  "main": "src/index.ts",
-  "types": "src/index.ts",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
   "keywords": [
     "mythik",
     "react-native",
     "expo",
     "json",
-    "spec-driven",
-    "application-framework",
-    "preview"
+    "json-native",
+    "application-framework"
   ],
   "homepage": "https://mythik.dev",
   "bugs": {
@@ -25,19 +24,21 @@
     "directory": "packages/react-native"
   },
   "files": [
-    "src",
+    "dist",
     "LICENSE",
     "NOTICE"
   ],
   "exports": {
     ".": {
-      "types": "./src/index.ts",
-      "default": "./src/index.ts"
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
     },
     "./package.json": "./package.json"
   },
   "scripts": {
-    "typecheck": "node ../../node_modules/typescript/bin/tsc --noEmit"
+    "build": "node ../../node_modules/typescript/bin/tsc",
+    "typecheck": "node ../../node_modules/typescript/bin/tsc --noEmit",
+    "prepack": "pnpm build"
   },
   "dependencies": {
     "mythik": "workspace:*",
@@ -48,17 +49,18 @@
   },
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0",
-    "react-native": ">=0.76.0",
-    "expo": ">=52.0.0",
-    "react-native-reanimated": ">=3.16.0",
-    "react-native-safe-area-context": ">=5.0.0",
-    "react-native-screens": ">=4.0.0",
-    "react-native-gesture-handler": ">=2.20.0",
-    "expo-linear-gradient": ">=14.0.0",
-    "expo-haptics": ">=14.0.0",
-    "expo-blur": ">=14.0.0",
-    "@react-native-community/slider": ">=5.0.0",
-    "react-native-svg": ">=15.0.0"
+    "react-native": ">=0.76.0 <0.82.0",
+    "expo": ">=52.0.0 <55.0.0",
+    "react-native-reanimated": ">=3.16.0 <4.2.0",
+    "react-native-worklets": ">=0.5.0 <0.6.0",
+    "react-native-safe-area-context": ">=5.0.0 <6.0.0",
+    "react-native-screens": ">=4.0.0 <4.25.0",
+    "react-native-gesture-handler": ">=2.20.0 <3.0.0",
+    "expo-linear-gradient": ">=14.0.0 <16.0.0",
+    "expo-haptics": ">=14.0.0 <16.0.0",
+    "expo-blur": ">=14.0.0 <16.0.0",
+    "@react-native-community/slider": ">=5.0.0 <6.0.0",
+    "react-native-svg": ">=15.0.0 <16.0.0"
   },
   "peerDependenciesMeta": {
     "expo-linear-gradient": { "optional": true },

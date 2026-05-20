@@ -62,7 +62,7 @@ desaturated grain).
 { "kind": "custom-svg", "shapes": "<circle.../>", "tileSize": 20 }
 ```
 
-`sanitizeSVGShapes` uses regex pre-strip + DOMPurify allowlist. Only
+`sanitizeSVGShapes` uses platform-safe regex pre-strip plus a strict SVG tag and attribute allowlist. Only
 circle/rect/path/line/polygon/polyline/ellipse/g/defs/gradients +
 geometric attrs survive. Rejects `<script>`, `<foreignObject>`,
 `<use href>`, `on*` events, `javascript:` URLs.

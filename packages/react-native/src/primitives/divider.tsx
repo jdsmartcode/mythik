@@ -17,5 +17,5 @@ export function Divider({ direction = 'horizontal', style, _tokens, testID }: Di
     ? { width: '100%' as DimensionValue, height: 1, backgroundColor: t.colors.border }
     : { width: 1, height: '100%' as DimensionValue, backgroundColor: t.colors.border };
 
-  return <View accessibilityRole="separator" testID={testID} style={{ ...baseStyle, ...style }} />;
+  return <View testID={testID} accessibilityLabel="Separator" style={{ ...baseStyle, ...style }} />;
 }

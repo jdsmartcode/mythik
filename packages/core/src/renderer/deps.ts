@@ -79,6 +79,11 @@ export function scanDeps(value: unknown, lazyPaths: ParsedLazyPath[] = []): Set<
       deps.add('/ui/viewportWidth');
     }
 
+    // $platform: depends on renderer/device platform context.
+    if ('$platform' in obj) {
+      deps.add('/ui/device/platform');
+    }
+
     // $auth: maps to /auth/* state paths
     if ('$auth' in obj && typeof obj.$auth === 'string') {
       const field = obj.$auth;

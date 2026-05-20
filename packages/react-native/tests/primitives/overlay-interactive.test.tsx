@@ -15,8 +15,11 @@ import { ToastContainer } from '../../src/primitives/toast-container.js';
 
 describe('Modal', () => {
   it('renders children when visible', () => {
-    render(<Modal visible><Text>Modal content</Text></Modal>);
+    const { container } = render(<Modal visible><Text>Modal content</Text></Modal>);
     expect(screen.getByText('Modal content')).toBeTruthy();
+    const dialog = container.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialog.dataset.statusBarTranslucent).toBe('true');
+    expect(dialog.dataset.navigationBarTranslucent).toBe('true');
   });
 
   it('does not render when not visible', () => {
@@ -38,12 +41,32 @@ describe('Modal', () => {
     if (buttons[0]) fireEvent.click(buttons[0]);
     expect(onClose).toHaveBeenCalled();
   });
+
+  it('does not nest modal content inside the backdrop pressable', () => {
+    render(<Modal visible><Text>Content</Text></Modal>);
+    expect(screen.getByText('Content').closest('button')).toBeNull();
+  });
+
+  it('keeps styled modal content centered within a bounded wrapper', () => {
+    render(<Modal visible testID="modal" style={{ margin: 20 }}><Text>Content</Text></Modal>);
+    const wrapper = screen.getByTestId('modal');
+    const content = screen.getByText('Content').parentElement as HTMLElement;
+
+    expect(wrapper.style.width).toBe('100%');
+    expect(wrapper.style.maxWidth).toBe('560px');
+    expect(content.style.width).toBe('');
+    expect(content.style.alignSelf).toBe('stretch');
+    expect(content.style.margin).toBe('20px');
+  });
 });
 
 describe('Drawer', () => {
   it('renders children when visible', () => {
-    render(<Drawer visible><Text>Drawer content</Text></Drawer>);
+    const { container } = render(<Drawer visible><Text>Drawer content</Text></Drawer>);
     expect(screen.getByText('Drawer content')).toBeTruthy();
+    const dialog = container.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialog.dataset.statusBarTranslucent).toBe('true');
+    expect(dialog.dataset.navigationBarTranslucent).toBe('true');
   });
 
   it('does not render when not visible', () => {
@@ -63,6 +86,13 @@ describe('Touchable', () => {
     render(<Touchable onClick={onClick}><Text>Tap</Text></Touchable>);
     fireEvent.click(screen.getByText('Tap'));
     expect(onClick).toHaveBeenCalled();
+  });
+
+  it('calls the native onPress alias on press', () => {
+    const onPress = vi.fn();
+    render(<Touchable onPress={onPress}><Text>Tap native</Text></Touchable>);
+    fireEvent.click(screen.getByText('Tap native'));
+    expect(onPress).toHaveBeenCalled();
   });
 
   it('has button role', () => {
@@ -92,8 +122,10 @@ describe('Tabs', () => {
   });
 
   it('renders children in tabpanel', () => {
-    render(<Tabs items={items} value="tab1"><Text>Panel content</Text></Tabs>);
+    const { container } = render(<Tabs items={items} value="tab1"><Text>Panel content</Text></Tabs>);
     expect(screen.getByText('Panel content')).toBeTruthy();
+    expect(container.querySelector('[role="tabpanel"]')).toBeNull();
+    expect(container.querySelector('[aria-label="Tab content"]')).toBeTruthy();
   });
 });
 

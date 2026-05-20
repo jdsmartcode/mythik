@@ -63,6 +63,20 @@ describe('resolvePattern', () => {
     expect(spec.tileSize).toBe(20);
   });
 
+  it('normalizes invalid custom-svg tileSize before interpolating the pattern wrapper', () => {
+    const unsafe = {
+      type: 'pattern',
+      kind: 'custom-svg',
+      shapes: '<circle r="2"/>',
+      tileSize: '20" onload="x',
+    } as unknown as PatternLayerConfig;
+    const spec = resolvePattern(unsafe, 0);
+    if (spec.kind !== 'pattern') throw new Error('expected pattern');
+    expect(spec.tileSize).toBe(20);
+    expect(spec.svg).toContain('width="20"');
+    expect(spec.svg).not.toContain('onload');
+  });
+
   it('throws for unknown kind', () => {
     expect(() => resolvePattern({ type: 'pattern', kind: 'bogus' as never, spacing: 20 }, 0)).toThrow();
   });

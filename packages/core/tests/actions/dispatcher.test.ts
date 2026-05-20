@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { createActionDispatcher } from '../../src/actions/dispatcher.js';
 import { createStateStore } from '../../src/state/store.js';
 import { createResolver } from '../../src/expressions/resolver.js';
@@ -191,6 +191,22 @@ describe('ActionDispatcher', () => {
       expect(typeof notifs[0].id).toBe('string');
       expect(notifs[0].id).toMatch(/^[0-9a-f-]{36}$/);
       expect(typeof notifs[0].timestamp).toBe('number');
+    });
+
+    it('falls back to a portable id when crypto.randomUUID is unavailable', async () => {
+      vi.stubGlobal('crypto', undefined);
+      try {
+        const { store, dispatcher, resolve } = setup();
+        await dispatcher.dispatch({
+          action: 'showNotification',
+          params: { message: 'Native toast', type: 'info' },
+        }, resolve);
+        const notifs = store.get('/ui/notifications') as Record<string, unknown>[];
+        expect(notifs).toHaveLength(1);
+        expect(notifs[0].id).toMatch(/^notification-\d+-[a-z0-9]+$/);
+      } finally {
+        vi.unstubAllGlobals();
+      }
     });
 
     it('defaults type to info when not provided', async () => {

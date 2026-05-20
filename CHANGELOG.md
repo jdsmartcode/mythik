@@ -2,6 +2,30 @@
 
 All notable public changes to Mythik are documented in this file.
 
+## 0.1.5
+
+Release focused on React Native public preview readiness and package
+positioning alignment.
+
+### Added
+
+- Added `mythik-react-native` to the synchronized public package line as a public preview surface for Expo and React Native.
+- Added an explicit React Native primitive support matrix through `REACT_NATIVE_PRIMITIVE_SUPPORT` and `getReactNativePrimitiveSupport()`.
+- Added React Native package guidance for Expo SDK 52, 53, and 54, including the required native peer install order and `react-native-worklets` peer.
+
+### Changed
+
+- Aligned public READMEs with the current Mythik positioning: **AI-first JSON-native app framework**.
+- Tightened React Native peer ranges around the tested Expo / React Native / Reanimated / Worklets matrix.
+- Replaced DOM-dependent SVG sanitization in the core package with a platform-safe sanitizer suitable for browser and React Native bundles.
+- Kept `$platform` platform-specific rendering responsive to `/ui/device/platform` changes by tracking it in render dependency scans.
+
+### Fixed
+
+- Fixed React Native / Expo notification IDs in runtimes where `crypto.randomUUID()` is unavailable.
+- Fixed React Native modal and drawer behavior on Android, including centered modal layout and full system-bar overlay coverage.
+- Fixed React Native accessibility role regressions by avoiding invalid native role values while preserving accessible labels.
+
 ## 0.1.4
 
 Patch release focused on install-surface hygiene and runtime diagnostics.

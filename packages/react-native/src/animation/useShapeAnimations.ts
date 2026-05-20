@@ -73,6 +73,7 @@ import {
 import { composeRNStyle, type TriggerContribution } from './compose-rn-style.js';
 import { useSharedValueArray } from './use-shared-value-array.js';
 import { usePrefersReducedMotion } from './usePrefersReducedMotion.js';
+import { isDevelopmentRuntime } from '../runtime-helpers.js';
 
 export type UseShapeAnimationsOptions = {
   /** Recipe registry — typically ANIMATION_RECIPES from core. */
@@ -128,7 +129,7 @@ export function useShapeAnimations(
   // (robust against being fed a full ElementAnimations object from a
   // cascade merge). In dev we warn to surface a likely mistake — usually
   // the consumer meant useElementAnimations. Mirrors web hook Task 10 M3.
-  if (process.env.NODE_ENV !== 'production' && animations) {
+  if (isDevelopmentRuntime() && animations) {
     const extras: string[] = [];
     for (const key of ['mount', 'unmount', 'hover', 'focus', 'active', 'stateChange'] as const) {
       if (key in animations && animations[key] !== undefined && animations[key] !== null) {

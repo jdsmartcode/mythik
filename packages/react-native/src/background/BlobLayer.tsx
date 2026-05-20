@@ -30,10 +30,11 @@ import {
   type BlobSpec,
 } from 'mythik';
 import { useShapeAnimations } from '../animation/useShapeAnimations.js';
+import { isDevelopmentRuntime, toPercentageDimension } from '../runtime-helpers.js';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
-const IS_DEV = process.env.NODE_ENV !== 'production';
+const IS_DEV = isDevelopmentRuntime();
 
 interface BlobLayerProps {
   config: BlobV2Config;
@@ -90,10 +91,10 @@ function BlobSvg({ spec }: { spec: BlobSpec }): React.ReactElement {
       pointerEvents="none"
       style={{
         position: 'absolute',
-        left: style.position.x,
-        top: style.position.y,
-        width: style.size.width,
-        height: style.size.height,
+        left: toPercentageDimension(style.position.x),
+        top: toPercentageDimension(style.position.y),
+        width: toPercentageDimension(style.size.width),
+        height: toPercentageDimension(style.size.height),
         // RN treats opacity as a style prop; no separate attribute like web.
         opacity: style.opacity,
         // static rotation composes with animated rotation (rotate motion) by

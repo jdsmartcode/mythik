@@ -15,13 +15,13 @@ version drift.
 
 ## What Mythik is, briefly
 
-Mythik is an **AI-first, spec-driven framework**. Every UI screen and
-API endpoint lives as a JSON spec in a database — not a `.tsx` file
-in a repo. Apps grow by adding rows, not files. The framework
-validates every change atomically and versions everything
-automatically, so your favorite AI agent can author and patch specs
-through the CLI without human supervision in the loop. This package
-is the runtime that makes all of that work.
+Mythik is an **AI-first JSON-native app framework**. Most of your app
+lives as validated JSON specs loaded at runtime from your database,
+not source code that must be regenerated and redeployed for every
+change. AI agents compose those specs from a documented vocabulary;
+Mythik validates the shape, references, actions, state paths, and
+cross-contract assumptions before the change reaches runtime. This
+package is the runtime that makes that contract work.
 
 ## Install
 
@@ -210,9 +210,7 @@ modify specs.
 - [`mythik-react`](https://github.com/mldixdev/mythik/tree/main/packages/react#readme) — render the specs as a React app
 - [`mythik-cli`](https://github.com/mldixdev/mythik/tree/main/packages/cli#readme) — author and patch specs from the command line (the AI-first surface)
 - [`mythik-server`](https://github.com/mldixdev/mythik/tree/main/packages/server#readme) — declarative REST server from an `ApiSpec`
-
-React Native work is a repository preview track and is not part of
-the supported npm publish surface yet.
+- [`mythik-react-native`](https://github.com/mldixdev/mythik/tree/main/packages/react-native#readme) — render supported Mythik primitives in Expo and React Native
 
 ## Status
 

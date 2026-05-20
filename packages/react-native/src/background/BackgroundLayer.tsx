@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Image } from 'react-native';
-import type { ViewStyle } from 'react-native';
+import type { ImageStyle, ViewStyle } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import type { LayerSpec } from 'mythik';
 
@@ -8,7 +8,7 @@ interface BackgroundLayerProps {
   spec: LayerSpec;
 }
 
-function commonStyle(spec: LayerSpec): ViewStyle {
+function commonStyle(spec: LayerSpec): ViewStyle & ImageStyle {
   return {
     position: 'absolute',
     top: 0, left: 0, right: 0, bottom: 0,

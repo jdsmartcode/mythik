@@ -2,7 +2,8 @@ import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import { MythikRenderer } from '../src/MythikRenderer.js';
-import type { Spec } from 'mythik';
+import { createMythik, type Spec } from 'mythik';
+import { registerReactNativePrimitives } from '../src/primitives/index.js';
 
 describe('MythikRenderer — LayerBackground v2 (plan 3 Task 20, RN parity)', () => {
   it('mounts BackgroundStack on RN when identity.background is LayerBackground', () => {
@@ -84,7 +85,7 @@ describe('MythikRenderer', () => {
         main: {
           type: 'button',
           props: { label: 'Click Me' },
-          on: { press: { action: 'setState', params: { path: '/clicked', value: true } } },
+          on: { press: { action: 'setState', params: { statePath: '/clicked', value: true } } },
         },
       },
     };
@@ -134,6 +135,56 @@ describe('MythikRenderer', () => {
     render(<MythikRenderer spec={spec} />);
     expect(screen.getByText('Confirm')).toBeTruthy();
     expect(screen.getByText('Are you sure?')).toBeTruthy();
+  });
+
+  it('opens modal through framework visibility actions', async () => {
+    const spec: Spec = {
+      root: 'main',
+      elements: {
+        main: { type: 'stack', children: ['openModal', 'modal'] },
+        openModal: {
+          type: 'button',
+          props: { label: 'Open modal' },
+          on: { press: { action: 'openModal', params: { id: 'modal' } } },
+        },
+        modal: { type: 'modal', props: { title: 'Modal title' }, children: ['modalBody'] },
+        modalBody: { type: 'text', props: { content: 'Modal body from state' } },
+      },
+    };
+
+    render(<MythikRenderer spec={spec} />);
+
+    expect(screen.queryByText('Modal body from state')).toBeNull();
+
+    fireEvent.click(screen.getByText('Open modal'));
+    await waitFor(() => {
+      expect(screen.getByText('Modal body from state')).toBeTruthy();
+    });
+  });
+
+  it('opens drawer through framework visibility actions', async () => {
+    const spec: Spec = {
+      root: 'main',
+      elements: {
+        main: { type: 'stack', children: ['openDrawer', 'drawer'] },
+        openDrawer: {
+          type: 'button',
+          props: { label: 'Open drawer' },
+          on: { press: { action: 'openDrawer', params: { id: 'drawer' } } },
+        },
+        drawer: { type: 'drawer', props: { side: 'right' }, children: ['drawerBody'] },
+        drawerBody: { type: 'text', props: { content: 'Drawer body from state' } },
+      },
+    };
+
+    render(<MythikRenderer spec={spec} />);
+
+    expect(screen.queryByText('Drawer body from state')).toBeNull();
+
+    fireEvent.click(screen.getByText('Open drawer'));
+    await waitFor(() => {
+      expect(screen.getByText('Drawer body from state')).toBeTruthy();
+    });
   });
 
   it('renders checkbox with $bindState', () => {
@@ -206,6 +257,37 @@ describe('MythikRenderer', () => {
     warnSpy.mockRestore();
   });
 
+  it('surfaces unsupported native milestone primitives through render errors', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const instance = createMythik();
+    registerReactNativePrimitives(instance.plugins);
+    instance.applyPlugins();
+    const spec: Spec = {
+      root: 'main',
+      elements: {
+        main: { type: 'table', props: { data: [] } as any },
+      },
+    };
+
+    try {
+      render(<MythikRenderer spec={spec} instance={instance} />);
+
+      expect(screen.getByText('main')).toBeTruthy();
+      expect(screen.getByText('No primitive registered for type "table"')).toBeTruthy();
+      await waitFor(() => {
+        expect(instance.store.get('/ui/renderErrors')).toEqual([
+          expect.objectContaining({
+            elementId: 'main',
+            message: 'No primitive registered for type "table"',
+            type: 'table',
+          }),
+        ]);
+      });
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
+
   it('wires on.press event to dispatchAction (button renders and is clickable)', () => {
     const spec: Spec = {
       root: 'main',
@@ -213,7 +295,7 @@ describe('MythikRenderer', () => {
         main: {
           type: 'button',
           props: { label: 'Increment' },
-          on: { press: { action: 'setState', params: { path: '/count', value: 1 } } },
+          on: { press: { action: 'setState', params: { statePath: '/count', value: 1 } } },
         },
       },
     };
@@ -222,6 +304,74 @@ describe('MythikRenderer', () => {
     // Verify the button is rendered and clickable (no crash on press)
     expect(btn).toBeTruthy();
     expect(() => fireEvent.click(btn)).not.toThrow();
+  });
+
+  it('keeps the internal runtime stable across state-driven re-renders', async () => {
+    const spec: Spec = {
+      root: 'main',
+      initialActions: [
+        { action: 'setState', params: { statePath: '/message', value: 'Before press' } },
+      ],
+      elements: {
+        main: { type: 'stack', children: ['button', 'message'] },
+        button: {
+          type: 'button',
+          props: { label: 'Update message' },
+          on: { press: { action: 'setState', params: { statePath: '/message', value: 'After press' } } },
+        },
+        message: { type: 'text', props: { content: { $state: '/message' } } },
+      },
+    };
+
+    render(<MythikRenderer spec={spec} />);
+    await waitFor(() => {
+      expect(screen.getByText('Before press')).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByText('Update message'));
+
+    await waitFor(() => {
+      expect(screen.getByText('After press')).toBeTruthy();
+    });
+  });
+
+  it('runs transactions inside press action arrays before following actions', async () => {
+    const instance = createMythik();
+    registerReactNativePrimitives(instance.plugins);
+    instance.applyPlugins();
+    const spec: Spec = {
+      root: 'main',
+      elements: {
+        main: {
+          type: 'button',
+          props: { label: 'Save' },
+          on: {
+            press: [
+              {
+                transaction: {
+                  confirm: [
+                    { action: 'setState', params: { statePath: '/phase', value: 'confirmed' } },
+                  ],
+                  onSuccess: [
+                    { action: 'setState', params: { statePath: '/status', value: { $state: '/phase' } } },
+                  ],
+                },
+              },
+              { action: 'setState', params: { statePath: '/after', value: { $state: '/status' } } },
+            ],
+          },
+        },
+      },
+    };
+
+    render(<MythikRenderer spec={spec} instance={instance} />);
+    fireEvent.click(screen.getByText('Save'));
+
+    await waitFor(() => {
+      expect(instance.store.get('/phase')).toBe('confirmed');
+      expect(instance.store.get('/status')).toBe('confirmed');
+      expect(instance.store.get('/after')).toBe('confirmed');
+    });
   });
 
   it('wires $bindState onChange for checkbox', () => {

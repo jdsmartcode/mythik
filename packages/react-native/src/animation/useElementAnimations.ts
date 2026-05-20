@@ -50,6 +50,7 @@ import {
 import { composeRNStyle, type TriggerContribution } from './compose-rn-style.js';
 import { useSharedValueArray } from './use-shared-value-array.js';
 import { usePrefersReducedMotion } from './usePrefersReducedMotion.js';
+import { isDevelopmentRuntime } from '../runtime-helpers.js';
 
 /**
  * Param accepted by useElementAnimations (RN) for the `animations` slot.
@@ -92,7 +93,7 @@ function resolveAnimationsParam(
 ): ElementAnimations | undefined {
   if (param === null || param === undefined) return undefined;
   if (isAnimationContext(param)) {
-    if (process.env.NODE_ENV !== 'production' && hasTriggerKey(param)) {
+    if (isDevelopmentRuntime() && hasTriggerKey(param)) {
       throw new Error(
         'useElementAnimations: received an object with both AnimationContext keys ' +
           '(identity/variant/template/element) AND trigger keys ' +
@@ -446,5 +447,5 @@ export function useElementAnimations(
     await new Promise<void>((res) => setTimeout(res, maxTotal));
   };
 
-  return { animatedStyle, triggerUnmount };
+  return { animatedStyle: animatedStyle as unknown as Record<string, unknown>, triggerUnmount };
 }

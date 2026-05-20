@@ -14,6 +14,12 @@ export type { LinkingConfig } from './navigation/linking.js';
 
 // Registry
 export { registerReactNativePrimitives, PRIMITIVES } from './primitives/index.js';
+export { getReactNativePrimitiveSupport, REACT_NATIVE_PRIMITIVE_SUPPORT } from './primitive-support.js';
+export type {
+  ReactNativePrimitiveSupportCategory,
+  ReactNativePrimitiveSupportEntry,
+  ReactNativePrimitiveSupportStatus,
+} from './primitive-support.js';
 
 // All primitives (re-exported from centralized registry)
 export { Box, Stack, Grid, Scroll, Divider, Spacer } from './primitives/index.js';

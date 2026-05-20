@@ -1,7 +1,8 @@
-import type { MotionAnimationProps, MotionTransitionConfig, MotionEasing } from './types.js';
+import type { AnimatableValue, MotionAnimationProps, MotionTransitionConfig, MotionEasing } from './types.js';
+import { filterAnimatableStyle } from './runtime-helpers.js';
 
 /** Rename x/y → translateX/translateY in animation state objects */
-function translateMotionProps(props: Record<string, unknown> | undefined): Record<string, unknown> | undefined {
+function translateMotionProps(props: Record<string, unknown> | undefined): Record<string, AnimatableValue> | undefined {
   if (!props) return undefined;
   const result: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(props)) {
@@ -9,7 +10,7 @@ function translateMotionProps(props: Record<string, unknown> | undefined): Recor
     else if (key === 'y') result.translateY = value;
     else result[key] = value;
   }
-  return result;
+  return filterAnimatableStyle(result);
 }
 
 /**

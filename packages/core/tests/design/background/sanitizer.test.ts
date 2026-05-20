@@ -28,7 +28,7 @@ describe('sanitizeSVGShapes', () => {
   });
 
   it('strips on* event attributes', () => {
-    const input = '<circle r="5" onclick="alert(1)" onload="x()"/>';
+    const input = '<circle r="5" onclick="alert(1)" OnLoad="x()"/>';
     const output = sanitizeSVGShapes(input);
     expect(output).not.toContain('onclick');
     expect(output).not.toContain('onload');
@@ -54,6 +54,29 @@ describe('sanitizeSVGShapes', () => {
     const input = '<a href="javascript:alert(1)"><circle r="5"/></a>';
     const output = sanitizeSVGShapes(input);
     expect(output).not.toContain('javascript:');
+  });
+
+  it('strips comment-wrapped and nested forbidden markup', () => {
+    const input = '<!-- <script>hidden()</script> --><g><script>x()</script><circle r="5"/></g>';
+    const output = sanitizeSVGShapes(input);
+    expect(output).not.toContain('hidden');
+    expect(output).not.toContain('<script');
+    expect(output).toContain('<circle');
+  });
+
+  it('strips entity-encoded javascript URLs', () => {
+    const input = '<circle fill="url(javasc&#x72;ipt:alert(1))" r="5"/>';
+    const output = sanitizeSVGShapes(input);
+    expect(output).not.toContain('fill=');
+    expect(output).toContain('r="5"');
+  });
+
+  it('strips cdata-wrapped forbidden tags', () => {
+    const input = '<![CDATA[<script>alert(1)</script>]]><circle r="5"/>';
+    const output = sanitizeSVGShapes(input);
+    expect(output).not.toContain('CDATA');
+    expect(output).not.toContain('<script');
+    expect(output).toContain('<circle');
   });
 
   it('preserves stroke-dasharray, transform, opacity attributes', () => {

@@ -61,6 +61,27 @@ describe('scanDeps', () => {
     });
     expect(deps).toEqual(new Set(['/preferences/theme']));
   });
+
+  it('tracks $platform expressions as device platform dependencies', () => {
+    const deps = scanDeps({
+      content: { $platform: { web: 'Web copy', native: 'Native copy' } },
+    });
+
+    expect(deps).toContain('/ui/device/platform');
+  });
+
+  it('tracks nested dependencies inside $platform branches', () => {
+    const deps = scanDeps({
+      content: {
+        $platform: {
+          web: { $state: '/web/value' },
+          native: { $state: '/native/value' },
+        },
+      },
+    });
+
+    expect(deps).toEqual(new Set(['/ui/device/platform', '/web/value', '/native/value']));
+  });
 });
 
 describe('RenderCache', () => {
@@ -101,6 +122,18 @@ describe('RenderCache', () => {
 
     expect(cache.isDirtyForPaths('el', new Set(['/count', '/user/name']))).toBe(true);
     expect(cache.isDirtyForPaths('el', new Set(['/count', '/other']))).toBe(false);
+  });
+
+  it('isDirtyForPaths treats platform dependency changes as dirty', () => {
+    const cache = createRenderCache();
+    const deps = scanDeps({
+      children: { $platform: { web: 'Web copy', native: 'Native copy' } },
+    });
+
+    cache.set('platform-copy', { children: 'Web copy' }, deps);
+
+    expect(cache.isDirtyForPaths('platform-copy', new Set(['/ui/device/platform']))).toBe(true);
+    expect(cache.isDirtyForPaths('platform-copy', new Set(['/some/other/path']))).toBe(false);
   });
 });
 

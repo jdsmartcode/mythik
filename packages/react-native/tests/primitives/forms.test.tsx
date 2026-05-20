@@ -155,6 +155,13 @@ describe('Button', () => {
     expect(onClick).toHaveBeenCalled();
   });
 
+  it('calls the native onPress alias on press', () => {
+    const onPress = vi.fn();
+    render(<Button label="Press native" onPress={onPress} />);
+    fireEvent.click(screen.getByText('Press native'));
+    expect(onPress).toHaveBeenCalled();
+  });
+
   it('renders children instead of label when both provided', () => {
     render(<Button label="Label"><span>Custom</span></Button>);
     // Label takes priority over children (spec contract parity with web)

@@ -124,9 +124,10 @@ describe('Scroll', () => {
 });
 
 describe('Divider', () => {
-  it('renders with separator role', () => {
-    render(<Divider />);
-    expect(screen.getByRole('separator')).toBeTruthy();
+  it('renders with a native-safe separator label', () => {
+    render(<Divider testID="div" />);
+    expect(screen.getByTestId('div').getAttribute('role')).toBeNull();
+    expect(screen.getByTestId('div').getAttribute('aria-label')).toBe('Separator');
   });
 
   it('horizontal divider has height 1', () => {

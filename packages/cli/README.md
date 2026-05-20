@@ -1,9 +1,9 @@
 # mythik-cli
 
-The AI-first surface to Mythik. The `mythik` command and its
-programmatic sibling (`mythik-cli/api`) are how an AI agent — or a
-human — reads, validates, patches, versions, and promotes Mythik
-specs.
+The CLI surface for Mythik, the AI-first JSON-native app framework.
+The `mythik` command and its programmatic sibling (`mythik-cli/api`)
+are how an AI agent — or a human — reads, validates, patches,
+versions, and promotes Mythik specs.
 
 > See [the framework README on GitHub](https://github.com/mldixdev/mythik#readme)
 > for the full Mythik architecture and design philosophy. This file
@@ -13,13 +13,14 @@ specs.
 
 ## What Mythik is, briefly
 
-Mythik is an **AI-first, spec-driven framework**. Every UI screen and
-API endpoint lives as a JSON spec in a database — not a `.tsx` file
-in a repo. Apps grow by adding rows, not files. The framework
-validates every change atomically, versions everything automatically,
-and promotes between environments (`dev`, `staging`, `production`) by
-atomic pointer move. Your favorite AI agent drives the full workflow
-through this CLI — no GUI in the loop.
+Mythik is an **AI-first JSON-native app framework**. Most of your app
+lives as validated JSON specs loaded at runtime from your database,
+not source code that must be regenerated and redeployed for every
+change. AI agents compose those specs from a documented vocabulary;
+Mythik validates the shape, references, actions, state paths, and
+cross-contract assumptions before the change reaches runtime. This
+package is the CLI workflow for reading, patching, validating,
+versioning, and promoting those contracts.
 
 ## Install
 
@@ -217,6 +218,7 @@ modify specs. Inside that directory:
 - [`mythik`](https://github.com/mldixdev/mythik/tree/main/packages/core#readme) — the runtime this CLI manipulates
 - [`mythik-react`](https://github.com/mldixdev/mythik/tree/main/packages/react#readme) — render the specs as a React app
 - [`mythik-server`](https://github.com/mldixdev/mythik/tree/main/packages/server#readme) — declarative REST server from an `ApiSpec`
+- [`mythik-react-native`](https://github.com/mldixdev/mythik/tree/main/packages/react-native#readme) — render supported Mythik primitives in Expo and React Native
 
 ## Status
 

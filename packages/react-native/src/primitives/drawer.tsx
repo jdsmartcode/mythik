@@ -21,7 +21,7 @@ interface DrawerProps {
   testID?: string;
 }
 
-export function Drawer({ visible = false, side = 'left', width = 280, style, _tokens, _motion, children, onClose, testID }: DrawerProps) {
+export function Drawer({ visible = true, side = 'left', width = 280, style, _tokens, _motion, children, onClose, testID }: DrawerProps) {
   const t = useDesignTokens(_tokens);
 
   const drawerStyle = useMemo(() => ({
@@ -54,7 +54,14 @@ export function Drawer({ visible = false, side = 'left', width = 280, style, _to
   }));
 
   return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      statusBarTranslucent
+      navigationBarTranslucent
+      animationType="none"
+      onRequestClose={onClose}
+    >
       <View style={{ flex: 1 }}>
         <Pressable
           accessibilityLabel="Close drawer"

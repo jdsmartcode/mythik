@@ -14,15 +14,14 @@ covering the API contract instead of the UI.
 
 ## What Mythik is, briefly
 
-Mythik is an **AI-first, spec-driven framework**. Every UI screen
-and API endpoint lives as a JSON spec in a database — not a `.tsx`
-file or a hand-coded route handler in a repo. Apps grow by adding
-rows, not files. The framework validates every change atomically
-and versions everything automatically, so your favorite AI agent
-can author and patch specs through the CLI without human supervision
-in the loop. This package is the server runtime — it consumes
-ApiSpecs and serves them as REST endpoints with auth, RLS, and CRUD
-wired in.
+Mythik is an **AI-first JSON-native app framework**. Most of your app
+lives as validated JSON specs loaded at runtime from your database,
+not source code that must be regenerated and redeployed for every
+change. AI agents compose those specs from a documented vocabulary;
+Mythik validates the shape, references, actions, state paths, and
+cross-contract assumptions before the change reaches runtime. This
+package is the server runtime: it consumes ApiSpecs and serves them as
+REST endpoints with auth, RLS, and CRUD wired in.
 
 ## Install
 
@@ -138,7 +137,7 @@ declared. The implementation details — database connection,
 environment secrets, custom business logic for `handler` endpoints —
 live in host configuration and code, not in the JSON spec.
 
-This separation is load-bearing for the framework's AI-first axiom:
+This separation is load-bearing for Mythik's JSON-native contract:
 
 - The ApiSpec is **portable** across environments (`dev`, `staging`,
   `production`) — the same spec serves all of them; only the
@@ -190,6 +189,7 @@ to detect; in Mythik both `roleAccess` (frontend) and `policies`
 - [`mythik`](https://github.com/mldixdev/mythik/tree/main/packages/core#readme) — the runtime this server uses (dependency)
 - [`mythik-react`](https://github.com/mldixdev/mythik/tree/main/packages/react#readme) — the frontend consuming this API
 - [`mythik-cli`](https://github.com/mldixdev/mythik/tree/main/packages/cli#readme) — author and cross-validate ApiSpecs (the AI-first surface)
+- [`mythik-react-native`](https://github.com/mldixdev/mythik/tree/main/packages/react-native#readme) — render supported Mythik primitives in Expo and React Native
 
 ## Status
 

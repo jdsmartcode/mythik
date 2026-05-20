@@ -1,7 +1,7 @@
 {
   "name": "mythik-react",
-  "version": "0.1.4",
-  "description": "React runtime and primitives for rendering Mythik JSON specs as applications.",
+  "version": "0.1.5",
+  "description": "React runtime and primitives for rendering Mythik JSON-native app contracts.",
   "license": "Apache-2.0",
   "type": "module",
   "main": "dist/index.js",
@@ -10,7 +10,7 @@
     "mythik",
     "react",
     "json",
-    "spec-driven",
+    "json-native",
     "application-framework",
     "low-code",
     "ai"

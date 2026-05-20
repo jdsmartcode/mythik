@@ -23,7 +23,7 @@ This file maps **"I need to understand or customize X"** to which framework sour
 Paths are relative to the framework repo root and use the layout the framework publishes in.
 
 - **In the framework repo (or unpacked tarball):** `packages/<package>/src/<path>` — TypeScript source. Authoritative for behavior questions.
-- **In `node_modules/<public-mythik-package>/`:** the published artifact ships `dist/` only (compiled `.js` + `.d.ts`). `.d.ts` is enough for type-shape questions; for behavior questions, fetch the `src/` from the GitHub repo or the unpacked tarball. Public package names are unscoped (`mythik`, `mythik-react`, `mythik-cli`, and `mythik-server`). React Native work is a repository preview track, not part of the supported npm publish surface yet.
+- **In `node_modules/<public-mythik-package>/`:** the published artifact ships `dist/` only (compiled `.js` + `.d.ts`). `.d.ts` is enough for type-shape questions; for behavior questions, fetch the `src/` from the GitHub repo or the unpacked tarball. Public package names are unscoped (`mythik`, `mythik-react`, `mythik-cli`, `mythik-server`, and `mythik-react-native`). React Native support has an explicit primitive support matrix; do not assume unsupported web primitives render natively.
 
 When in doubt, prefer reading `src/`. `dist/` is generated and may obscure intent (minified, stripped comments, transpiled control flow).
 

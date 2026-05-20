@@ -1,7 +1,7 @@
 {
   "name": "mythik-cli",
-  "version": "0.1.4",
-  "description": "Command-line and programmatic tooling for validating, linting, pushing, patching, and versioning Mythik specs.",
+  "version": "0.1.5",
+  "description": "Command-line and programmatic tooling for validating, patching, versioning, and promoting Mythik JSON-native contracts.",
   "license": "Apache-2.0",
   "type": "module",
   "bin": {
@@ -12,7 +12,7 @@
     "mythik",
     "cli",
     "json",
-    "spec-driven",
+    "json-native",
     "validation",
     "lint",
     "ai"

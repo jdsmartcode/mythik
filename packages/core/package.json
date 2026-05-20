@@ -1,7 +1,7 @@
 {
   "name": "mythik",
-  "version": "0.1.4",
-  "description": "Spec-driven core runtime for validated JSON applications, APIs, editor sessions, state, actions, validation, and versioning.",
+  "version": "0.1.5",
+  "description": "AI-first JSON-native core runtime for validated applications, APIs, editor sessions, state, actions, validation, and versioning.",
   "license": "Apache-2.0",
   "type": "module",
   "sideEffects": false,
@@ -9,7 +9,7 @@
   "types": "./dist/index.d.ts",
   "keywords": [
     "mythik",
-    "spec-driven",
+    "json-native",
     "json",
     "application-framework",
     "ai",
@@ -48,7 +48,6 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
-    "isomorphic-dompurify": "^3.9.0",
     "zustand": "^5.0.0"
   },
   "devDependencies": {

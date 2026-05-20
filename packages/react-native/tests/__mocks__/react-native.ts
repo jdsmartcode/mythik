@@ -66,10 +66,13 @@ export const Image = ({ source, style, accessibilityLabel, resizeMode, testID, a
   });
 
 // --- Overlay Components ---
-export const Modal = ({ visible, children, transparent, animationType, onRequestClose, testID, ...rest }: Record<string, unknown>) =>
+export const Modal = ({ visible, children, transparent, animationType, onRequestClose, testID, statusBarTranslucent, navigationBarTranslucent, ...rest }: Record<string, unknown>) =>
   visible ? React.createElement('div', {
     role: 'dialog', 'aria-modal': true, 'data-testid': testID,
-    'data-transparent': transparent, 'data-animation': animationType, ...rest,
+    'data-transparent': transparent, 'data-animation': animationType,
+    'data-status-bar-translucent': statusBarTranslucent,
+    'data-navigation-bar-translucent': navigationBarTranslucent,
+    ...rest,
   }, children) : null;
 
 export const FlatList = ({ data, renderItem, keyExtractor, ListEmptyComponent, testID, ...rest }: Record<string, unknown>) => {

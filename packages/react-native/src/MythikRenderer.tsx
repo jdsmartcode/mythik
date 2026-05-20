@@ -10,6 +10,8 @@ import { BackgroundStack } from './background/BackgroundStack.js';
 import { useDeviceContext } from './use-device-context.js';
 import { cssToNative } from './css-to-native.js';
 import { toMotionViewProps, mergeInteractionStyles } from './motion-adapter.js';
+import { isDevelopmentRuntime } from './runtime-helpers.js';
+import type { AnimatableValue } from './types.js';
 
 /**
  * Gate for LayerBackground root mount — RN parity with web
@@ -55,6 +57,8 @@ interface MythikRendererProps {
   /** Enable auto-skeleton loading placeholders. Default: true. */
   autoSkeleton?: boolean;
 }
+
+const DEFAULT_MYTHIK_CONFIG: MythikConfig = {};
 
 function ErrorPlaceholder({ elementId, error, exposeErrors }: { elementId: string; error: string; exposeErrors: boolean }) {
   if (!exposeErrors) {
@@ -129,7 +133,7 @@ function renderNode(
   const { _component, _bindings, _eventBindings, _hover, _active, _focus, _transition, _motion, _elementId, _exiting, ...restProps } = node.props;
 
   // _focus is not supported on RN V1 — on mobile, focus states are handled internally by form primitives
-  if (_focus && typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
+  if (_focus && isDevelopmentRuntime()) {
     console.warn(`[Mythik RN] Element "${_elementId ?? node.key}" has focus interaction styles, but focus states are not supported in React Native V1. The styles will be ignored.`);
   }
 
@@ -204,10 +208,12 @@ function renderNode(
 
   // --- Wire on.press, on.change, etc. ---
   if (_eventBindings && typeof _eventBindings === 'object') {
-    const eventBindings = _eventBindings as Record<string, ActionBinding | ActionBinding[]>;
+    const eventBindings = _eventBindings as Record<string, EventBinding>;
     if (eventBindings.press) {
       // RN: onClick maps to onPress on Pressable/Button components
-      handlers.onClick = () => dispatchAction(eventBindings.press);
+      const pressHandler = () => dispatchAction(eventBindings.press);
+      handlers.onClick = pressHandler;
+      handlers.onPress = pressHandler;
     }
     if (eventBindings.change) {
       const existingOnChange = handlers.onChange as ((val: unknown) => void) | undefined;
@@ -258,7 +264,7 @@ function renderNode(
   if (hasMotion) {
     const motionProps = toMotionViewProps(motionConfig!);
     // Resolve Infinity in animate/transition
-    if (motionProps.animate) motionProps.animate = resolveInfinity(motionProps.animate) as Record<string, unknown>;
+    if (motionProps.animate) motionProps.animate = resolveInfinity(motionProps.animate) as Record<string, AnimatableValue>;
     if (motionProps.transition) motionProps.transition = resolveInfinity(motionProps.transition) as any;
 
     const isExiting = restProps._exiting === true;
@@ -333,14 +339,15 @@ function renderNode(
 
 // --- Main component ---
 
-export function MythikRenderer({ spec, config = {}, instance, autoDeviceContext = true, fetcher, autoSkeleton = true }: MythikRendererProps) {
+export function MythikRenderer({ spec, config, instance, autoDeviceContext = true, fetcher, autoSkeleton = true }: MythikRendererProps) {
+  const effectiveConfig = config ?? DEFAULT_MYTHIK_CONFIG;
   const svc = React.useMemo(() => {
     if (instance) return instance;
-    const s = createMythik(config);
+    const s = createMythik(effectiveConfig);
     registerReactNativePrimitives(s.plugins);
     s.applyPlugins();
     return s;
-  }, [instance, config]);
+  }, [instance, effectiveConfig]);
 
   // Auto-track device context
   useDeviceContext(svc.store, autoDeviceContext);
@@ -390,18 +397,23 @@ export function MythikRenderer({ spec, config = {}, instance, autoDeviceContext 
       return;
     }
 
-    const bindings = Array.isArray(binding) ? binding : [binding];
+    const bindings: Array<ActionBinding | TransactionBinding> = Array.isArray(binding) ? binding : [binding];
     (async () => {
       for (const b of bindings) {
         try {
+          if (isTransactionBinding(b)) {
+            await txEngine.execute(b.transaction);
+            continue;
+          }
           const promise = dispatcher.dispatch(b, (expr) => svc.resolver.resolve(expr));
           if (!b.fireAndForget) {
             await promise;
           }
         } catch (err) {
           const authActions = ['login', 'logout', 'refreshSession'];
-          if (!authActions.includes(b.action) || (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production')) {
-            console.error(`Action "${b.action}" failed:`, err);
+          const label = isTransactionBinding(b) ? 'transaction' : b.action;
+          if (label === 'transaction' || !authActions.includes(label) || isDevelopmentRuntime()) {
+            console.error(`Action "${label}" failed:`, err);
           }
         }
       }
@@ -548,7 +560,7 @@ export function MythikRenderer({ spec, config = {}, instance, autoDeviceContext 
   if (layerBackground) {
     if (specColors && typeof specColors.primary === 'string' && typeof specColors.accent === 'string') {
       palette = { primary: specColors.primary, accent: specColors.accent };
-    } else if (process.env.NODE_ENV !== 'production') {
+    } else if (isDevelopmentRuntime()) {
       // eslint-disable-next-line no-console
       console.warn(
         'MythikRenderer (RN): identity.background is a LayerBackground but tokens.colors.{primary,accent} are missing or non-string — blob layers will fall back to the stub.',

@@ -52,7 +52,7 @@ export function Tabs({ value, items = [], style, _tokens, children, onChange, te
           );
         })}
       </View>
-      <View accessibilityRole="tabpanel" style={{ flex: 1 }}>
+      <View accessibilityLabel="Tab content" style={{ flex: 1 }}>
         {children}
       </View>
     </View>

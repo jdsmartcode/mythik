@@ -1,8 +1,9 @@
 # mythik-react
 
-The React rendering surface for Mythik. Turns JSON specs into rendered
-UI: mount a multi-screen app via `MythikApp`, or embed a single spec
-via `MythikRenderer`. Both consume the same spec format and resolve
+The React rendering surface for Mythik, the AI-first JSON-native app
+framework. Turns validated JSON specs into rendered UI: mount a
+multi-screen app via `MythikApp`, or embed a single spec via
+`MythikRenderer`. Both consume the same spec format and resolve
 expressions, actions, and primitives at render time.
 
 > See [the framework README on GitHub](https://github.com/mldixdev/mythik#readme)
@@ -13,13 +14,14 @@ expressions, actions, and primitives at render time.
 
 ## What Mythik is, briefly
 
-Mythik is an **AI-first, spec-driven framework**. Every UI screen
-lives as a JSON spec in a database — not a `.tsx` file in a repo.
-Apps grow by adding rows, not files. The framework validates every
-change atomically and versions everything automatically, so your
-favorite AI agent can author and patch specs through the CLI without
-human supervision in the loop. This package is the React rendering
-surface — it turns those specs into a real UI.
+Mythik is an **AI-first JSON-native app framework**. Most of your app
+lives as validated JSON specs loaded at runtime from your database,
+not source code that must be regenerated and redeployed for every
+change. AI agents compose those specs from a documented vocabulary;
+Mythik validates the shape, references, actions, state paths, and
+cross-contract assumptions before the change reaches runtime. This
+package is the React rendering surface: it turns those same validated
+JSON contracts into web app screens.
 
 ## Install
 
@@ -173,11 +175,12 @@ audit trail.
 - [`mythik`](https://github.com/mldixdev/mythik/tree/main/packages/core#readme) — the runtime this renderer consumes (peer dependency)
 - [`mythik-cli`](https://github.com/mldixdev/mythik/tree/main/packages/cli#readme) — author and patch the specs you're rendering
 - [`mythik-server`](https://github.com/mldixdev/mythik/tree/main/packages/server#readme) — declarative REST server from an `ApiSpec`
+- [`mythik-react-native`](https://github.com/mldixdev/mythik/tree/main/packages/react-native#readme) — render supported Mythik primitives in Expo and React Native
 
 ## Status
 
-Public release line. React Native work remains a repository preview
-track and is not part of the supported npm publish surface yet.
+Public release line. APIs are documented for real-world feedback as
+the framework evolves.
 
 ## Releases
 

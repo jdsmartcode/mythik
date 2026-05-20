@@ -13,7 +13,7 @@ export function createLinkingConfig(appSpec: AppSpec, prefixes: string[] = []): 
   const screens: Record<string, string> = {};
 
   for (const [id, def] of Object.entries(appSpec.screens ?? {})) {
-    screens[id] = (def as Record<string, unknown>).route as string ?? id;
+    screens[id] = (def as unknown as Record<string, unknown>).route as string ?? id;
   }
 
   return { prefixes, config: { screens } };

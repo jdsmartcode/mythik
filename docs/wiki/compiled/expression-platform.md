@@ -25,13 +25,21 @@ Platform-specific styling:
 "style": { "backdropFilter": { "$platform": { "web": "blur(24px)", "native": null } } }
 ```
 
-Different layouts per platform (root-level):
+Localized platform-specific presentation:
 ```json
 {
-  "root": { "$platform": { "web": "layout-web", "native": "layout-native" } },
+  "root": "layout",
   "elements": {
-    "layout-web": { "type": "stack", "style": { "backdropFilter": "blur(24px)" } },
-    "layout-native": { "type": "screen", "props": { "title": "Dashboard" } },
+    "layout": {
+      "type": "stack",
+      "props": {
+        "direction": { "$platform": { "web": "horizontal", "native": "vertical" } }
+      },
+      "style": {
+        "backdropFilter": { "$platform": { "web": "blur(24px)", "native": null } }
+      },
+      "children": ["shared-form"]
+    },
     "shared-form": { "type": "stack", "children": ["..."] }
   }
 }
@@ -53,8 +61,8 @@ Platform-specific overrides for ios:
 
 - **If no key matches, resolves to `undefined`.** Always provide keys for
   all target platforms (or include `native` as fallback).
-- Root-level `$platform` enables platform-divergent layouts while
-  state/initialActions/forms remain shared — only presentation branches.
+- Keep top-level `root` as a stable string element id. Do not put `$platform`
+  directly in `root`; branch at localized props, styles, children, or values.
 
 ## Related concepts
 

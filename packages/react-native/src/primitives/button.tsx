@@ -11,11 +11,13 @@ interface ButtonProps {
   _tokens?: Record<string, unknown>;
   children?: React.ReactNode;
   onClick?: () => void;
+  onPress?: () => void;
   testID?: string;
 }
 
-export function Button({ label, variant = 'primary', disabled, style, _tokens, children, onClick, testID }: ButtonProps) {
+export function Button({ label, variant = 'primary', disabled, style, _tokens, children, onClick, onPress, testID }: ButtonProps) {
   const t = useDesignTokens(_tokens);
+  const pressHandler = onPress ?? onClick;
 
   const surfaceKey = variant === 'primary' || variant === 'destructive' ? 'buttonPrimary' : 'buttonSecondary';
   const surfaceBase = t.surface[surfaceKey];
@@ -32,7 +34,7 @@ export function Button({ label, variant = 'primary', disabled, style, _tokens, c
     <Pressable
       testID={testID}
       disabled={disabled}
-      onPress={onClick}
+      onPress={pressHandler}
       style={({ pressed }) => ({
         paddingVertical: t.spacing.scale.sm + Math.round(t.spacing.unit / 2),
         paddingHorizontal: t.spacing.scale.md,

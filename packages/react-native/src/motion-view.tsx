@@ -20,6 +20,8 @@ import Animated, {
   type WithSpringConfig,
 } from 'react-native-reanimated';
 
+type EasingFn = (t: number) => number;
+
 export interface MotionTransition {
   type?: 'timing' | 'spring';
   duration?: number;
@@ -40,16 +42,16 @@ interface MotionViewProps {
 }
 
 /** Map string easing names or bezier objects to Reanimated Easing functions */
-function resolveEasing(ease: unknown): ((t: number) => number) | undefined {
+function resolveEasing(ease: unknown): EasingFn | undefined {
   if (!ease) return undefined;
 
   // String easing name
   if (typeof ease === 'string') {
-    const map: Record<string, (t: number) => number> = {
+    const map: Record<string, EasingFn> = {
       linear: Easing.linear,
-      easeIn: Easing.in(Easing.ease),
-      easeOut: Easing.out(Easing.ease),
-      easeInOut: Easing.inOut(Easing.ease),
+      easeIn: Easing.in(Easing.ease) as unknown as EasingFn,
+      easeOut: Easing.out(Easing.ease) as unknown as EasingFn,
+      easeInOut: Easing.inOut(Easing.ease) as unknown as EasingFn,
     };
     return map[ease];
   }
@@ -57,7 +59,7 @@ function resolveEasing(ease: unknown): ((t: number) => number) | undefined {
   // Cubic-bezier object from motion-adapter: { type: 'bezier', x1, y1, x2, y2 }
   if (typeof ease === 'object' && ease !== null && (ease as any).type === 'bezier') {
     const b = ease as { x1: number; y1: number; x2: number; y2: number };
-    return Easing.bezier(b.x1, b.y1, b.x2, b.y2);
+    return Easing.bezier(b.x1, b.y1, b.x2, b.y2) as unknown as EasingFn;
   }
 
   return undefined;
@@ -98,7 +100,7 @@ export function MotionView({ from, animate, transition, style, children, ...rest
 
   useEffect(() => {
     const isSpring = transType === 'spring';
-    const easing = resolveEasing(transEasing) ?? Easing.out(Easing.ease);
+    const easing = resolveEasing(transEasing) ?? (Easing.out(Easing.ease) as unknown as EasingFn);
     const duration = transDuration ?? 300;
     const delay = transDelay ?? 0;
 

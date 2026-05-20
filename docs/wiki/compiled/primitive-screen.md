@@ -22,12 +22,18 @@ chrome (title bar, navigation integration).
 { "type": "screen", "props": { "title": "Dashboard" }, "children": [...] }
 ```
 
-Used as a platform-specific root:
+Used from a stable root:
 ```json
 {
-  "root": { "$platform": { "web": "layout-web", "native": "layout-native" } },
+  "root": "layout",
   "elements": {
-    "layout-native": { "type": "screen", "props": { "title": "Dashboard" }, "children": [...] }
+    "layout": {
+      "type": "screen",
+      "props": {
+        "title": { "$platform": { "web": "Dashboard", "native": "Mobile dashboard" } }
+      },
+      "children": [...]
+    }
   }
 }
 ```

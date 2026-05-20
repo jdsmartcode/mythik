@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { PRIMITIVES, registerReactNativePrimitives } from '../src/primitives/index.js';
+import { REACT_NATIVE_PRIMITIVE_SUPPORT } from '../src/index.js';
 
 describe('PRIMITIVES registry', () => {
   const EXPECTED_PRIMITIVES = [
@@ -43,6 +44,15 @@ describe('PRIMITIVES registry', () => {
     for (const name of EXPECTED_PRIMITIVES) {
       expect(rnNames.has(name)).toBe(true);
     }
+  });
+
+  it('keeps the supported support-matrix entries in sync with the runtime registry', () => {
+    const supportedNames = REACT_NATIVE_PRIMITIVE_SUPPORT
+      .filter((entry) => entry.status === 'supported')
+      .map((entry) => entry.name)
+      .sort();
+
+    expect(supportedNames).toEqual(Object.keys(PRIMITIVES).sort());
   });
 });
 

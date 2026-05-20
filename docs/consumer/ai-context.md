@@ -271,18 +271,26 @@ Resolves by current platform. `"native"` alias matches ios and android. Specific
 - `$breakpoint`: Layout adaptation (columns, gaps, padding, direction) — same component, different sizing
 - `$platform`: Platform-specific techniques (CSS blur vs native BlurView, hover vs press, web sidebar vs native tabs) — different implementation, same feature
 
-**Root-level `$platform`** — for fundamentally different platform layouts:
+**Keep `root` stable.** The top-level `root` value is a string element id. Do not put `$platform` directly in `root`. For platform differences, branch at localized props/children/style points, or create separate screen specs when the platform experience is fundamentally different:
 ```json
 {
-  "root": { "$platform": { "web": "layout-web", "native": "layout-native" } },
+  "root": "layout",
   "elements": {
-    "layout-web": { "type": "stack", "style": { "backdropFilter": "blur(24px)" } },
-    "layout-native": { "type": "screen", "props": { "title": "Dashboard" } },
+    "layout": {
+      "type": "stack",
+      "props": {
+        "direction": { "$platform": { "web": "horizontal", "native": "vertical" } }
+      },
+      "style": {
+        "backdropFilter": { "$platform": { "web": "blur(24px)", "native": null } }
+      },
+      "children": ["shared-form"]
+    },
     "shared-form": { "type": "stack", "children": ["..."] }
   }
 }
 ```
-State, initialActions, and forms are shared — only presentation branches per platform.
+State, initialActions, and forms stay shared while only the presentation technique branches per platform.
 
 ### Math & Data
 
@@ -1461,3 +1469,4 @@ When the framework changes the schema in a future version, this section will gai
 95. `select.options` accepts strings, `{ label, value }` objects, or catalog-shaped objects when `labelKey` and `valueKey` are provided. Example: `{ "options": { "$state": "/cat/services/data" }, "labelKey": "name", "valueKey": "id" }`. Values are emitted as strings from `on.change`; malformed option data renders disabled diagnostics instead of blank clickable rows or crashes.
 96. SQL adapters are optional peer dependencies, not installed-by-default runtime payload. Browser-only apps install `mythik mythik-react` without database drivers. SQL-backed stores/servers must install exactly one selected adapter: `mssql`, `pg`, `mysql2`, or `better-sqlite3`. SQLite uses native `better-sqlite3`; native-build helper warnings from that adapter are not Mythik runtime failures.
 97. Missing SQL adapter errors are actionable. The thrown `SqlDriverError` includes `packageName`, `installCommand`, and a message with the exact `npm install ...` command for the selected dialect.
+98. For native Expo apps, install renderer peer packages with `npx expo install react-native-svg react-native-reanimated react-native-worklets ...` before installing `mythik mythik-react-native`, so Expo selects native module versions that match the app SDK. Keep `react-native-reanimated/plugin` last in the app Babel config. Keep `root` as a stable string element id; use `$platform` only inside localized props, style, children, or values. `$platform` matches exact platform keys first, then falls back from `ios`/`android` to `native`; it has no `default` key. Before using a primitive in native specs, check `REACT_NATIVE_PRIMITIVE_SUPPORT` or `getReactNativePrimitiveSupport` from `mythik-react-native`; native-milestone primitives should fail visibly instead of being treated as supported.

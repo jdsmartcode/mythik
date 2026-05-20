@@ -375,7 +375,7 @@ The framework auto-tracks device context and writes to `/ui/device/*`:
 - `/ui/device/orientation` — `"portrait"` | `"landscape"` (updated on orientation change)
 - `/ui/device/colorScheme` — `"light"` | `"dark"` (OS color scheme)
 
-**Read pattern:** prefer the dedicated expressions `$breakpoint` (for responsive values), `$platform` (for cross-platform branching) over direct state reads. These expressions abstract over the paths and handle default fallbacks (reference-doc rule 37).
+**Read pattern:** prefer the dedicated expressions `$breakpoint` (for responsive values), `$platform` (for cross-platform branching) over direct state reads. These expressions abstract over the device paths and participate in render-cache invalidation (reference-doc rule 37). `$platform` matches exact platform keys first, falls back from `ios`/`android` to `native`, and resolves to `undefined` when no key matches; it does not have a `default` key.
 
 **Write-owner:** device context hook (React-side). Not configurable by consumer specs.
 

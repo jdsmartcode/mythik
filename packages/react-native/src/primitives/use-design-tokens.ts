@@ -8,6 +8,8 @@
 import { surfaceToRN, resolveIdentity, DEFAULTS, applyBorderElevationRN } from 'mythik';
 import type { RNSurfaceStyleProps, RNSurfaceStyles } from 'mythik';
 import type { SurfaceType, RadiusPattern, BorderStyle, BorderColorSource, ElevationStyle, TypographyHierarchy, TextDecoration, LabelStyle, HeadingColor, ColorScheme, ColorWeight, AccentApplication, ColorWeightResult, IdentityConfig, LayerBackground, GradientConfig, IconIdentity, ImageIdentity } from 'mythik';
+import type { TextStyle } from 'react-native';
+import { toFontWeight } from '../runtime-helpers.js';
 
 export type { RNSurfaceStyleProps, RNSurfaceStyles };
 
@@ -17,6 +19,9 @@ export interface RNShadow {
   shadowOpacity: number;
   shadowColor: string;
 }
+
+type RNIconIdentity = Required<Pick<IconIdentity, 'weight' | 'container' | 'containerColor'>>;
+type RNImageIdentity = Required<Pick<ImageIdentity, 'corners' | 'overlay' | 'border'>>;
 
 export interface DesignTokensRN {
   colors: {
@@ -30,7 +35,12 @@ export interface DesignTokensRN {
   typography: {
     fontFamily: { base: string; heading: string; mono: string };
     scale: Record<string, { fontSize: number; lineHeight: number }>;
-    weight: { normal: string; medium: string; semibold: string; bold: string };
+    weight: {
+      normal: TextStyle['fontWeight'];
+      medium: TextStyle['fontWeight'];
+      semibold: TextStyle['fontWeight'];
+      bold: TextStyle['fontWeight'];
+    };
     letterSpacing: number;
     headingLetterSpacing: number;
   };
@@ -49,15 +59,24 @@ export interface DesignTokensRN {
     radiusPattern: RadiusPattern;
     borderWidth: number;
     borderStyle: BorderStyle;
+    borderColor: BorderColorSource;
     elevationStyle: ElevationStyle;
+    elevationColor: NonNullable<IdentityConfig['elevationColor']>;
+    overrideSurfaceBorders: boolean;
+    overrideInputButtons: boolean;
     typographyHierarchy: TypographyHierarchy;
     textDecoration: TextDecoration | TextDecoration[];
     labelStyle: LabelStyle;
+    headingColor: HeadingColor;
     depth: number;
     shadowAngle: number;
     colorScheme: ColorScheme;
     colorWeight: ColorWeight;
     accentApplication: AccentApplication;
+    background: LayerBackground;
+    gradients: GradientConfig;
+    icons: RNIconIdentity;
+    images: RNImageIdentity;
   };
   colorWeight: ColorWeightResult;
 }
@@ -87,12 +106,16 @@ function get<T>(obj: Record<string, unknown> | undefined, path: string, fallback
   return (current as T) ?? fallback;
 }
 
+function fontWeight(value: unknown, fallback: unknown): TextStyle['fontWeight'] {
+  return toFontWeight(value) ?? toFontWeight(fallback) ?? '400';
+}
+
 export function useDesignTokens(tokens: Record<string, unknown> | undefined): DesignTokensRN {
   const c = (tokens?.colors ?? {}) as Record<string, string>;
   const sr = get<Record<string, number>>(tokens, 'shape.radius', {});
   const tf = get<Record<string, string>>(tokens, 'typography.fontFamily', {});
   const ts = get<Record<string, { fontSize: number; lineHeight: number }>>(tokens, 'typography.scale', {});
-  const tw = get<Record<string, number>>(tokens, 'typography.weight', {});
+  const tw = get<Record<string, unknown>>(tokens, 'typography.weight', {});
   const sp = (tokens?.spacing ?? {}) as Record<string, unknown>;
   const ss = (sp.scale ?? {}) as Record<string, number>;
   const el = (tokens?.elevation ?? {}) as Record<string, { shadowOffset: [number, number]; shadowRadius: number; shadowOpacity: number; shadowColor: string }>;
@@ -153,12 +176,12 @@ export function useDesignTokens(tokens: Record<string, unknown> | undefined): De
       weight: get<string>(tokens, 'identity.icons.weight', 'regular') as IconIdentity['weight'],
       container: get<string>(tokens, 'identity.icons.container', 'none') as IconIdentity['container'],
       containerColor: get<string>(tokens, 'identity.icons.containerColor', 'primary') as IconIdentity['containerColor'],
-    },
+    } as RNIconIdentity,
     images: {
       corners: get<string>(tokens, 'identity.images.corners', 'rounded') as ImageIdentity['corners'],
       overlay: get<string>(tokens, 'identity.images.overlay', 'none') as ImageIdentity['overlay'],
       border: get<boolean>(tokens, 'identity.images.border', false),
-    },
+    } as RNImageIdentity,
   };
 
   // Build full color sets
@@ -216,7 +239,7 @@ export function useDesignTokens(tokens: Record<string, unknown> | undefined): De
     });
   }
 
-  const identity = {
+  const identity: DesignTokensRN['identity'] = {
     surface: identityConfig.surface!,
     radiusPattern: identityConfig.radiusPattern!,
     borderWidth: identityConfig.borderWidth!,
@@ -238,8 +261,8 @@ export function useDesignTokens(tokens: Record<string, unknown> | undefined): De
     // Phase 4
     background: identityConfig.background!,
     gradients: identityConfig.gradients!,
-    icons: identityConfig.icons!,
-    images: identityConfig.images!,
+    icons: identityConfig.icons! as RNIconIdentity,
+    images: identityConfig.images! as RNImageIdentity,
   };
 
   return {
@@ -266,10 +289,10 @@ export function useDesignTokens(tokens: Record<string, unknown> | undefined): De
         lg: ts.lg ?? D.typography.scale.lg, xl: ts.xl ?? D.typography.scale.xl, '2xl': ts['2xl'] ?? D.typography.scale['2xl'],
       },
       weight: {
-        normal: String(tw.normal ?? D.typography.weight.normal),
-        medium: String(tw.medium ?? D.typography.weight.medium),
-        semibold: String(tw.semibold ?? D.typography.weight.semibold),
-        bold: String(tw.bold ?? D.typography.weight.bold),
+        normal: fontWeight(tw.normal, D.typography.weight.normal),
+        medium: fontWeight(tw.medium, D.typography.weight.medium),
+        semibold: fontWeight(tw.semibold, D.typography.weight.semibold),
+        bold: fontWeight(tw.bold, D.typography.weight.bold),
       },
       letterSpacing: get(tokens, 'typography.letterSpacing', D.typography.letterSpacing),
       headingLetterSpacing: get(tokens, 'typography.headingLetterSpacing', D.typography.headingLetterSpacing),

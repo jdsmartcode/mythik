@@ -13,7 +13,10 @@ export interface CssToNativeResult {
 }
 
 /** Animatable values that Reanimated can interpolate */
-export type AnimatableValue = number | string | undefined;
+export type AnimatablePrimitive = number | string | undefined;
+export type AnimatableObject = Record<string, AnimatablePrimitive>;
+export type AnimatableArray = readonly (AnimatablePrimitive | AnimatableObject)[];
+export type AnimatableValue = AnimatablePrimitive | AnimatableObject | AnimatableArray;
 
 /** Animation props translated from spec motion config */
 export interface MotionAnimationProps {

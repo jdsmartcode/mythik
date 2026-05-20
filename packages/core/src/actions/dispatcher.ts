@@ -59,6 +59,14 @@ export function resolveParams(params: Record<string, unknown> | undefined, resol
   return resolved;
 }
 
+function createNotificationId(): string {
+  const randomUUID = globalThis.crypto?.randomUUID;
+  if (typeof randomUUID === 'function') {
+    return randomUUID.call(globalThis.crypto);
+  }
+  return `notification-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 function shouldSkipAction(params: Record<string, unknown> | undefined, resolve: ResolveFn): boolean {
   if (!params || !Object.prototype.hasOwnProperty.call(params, 'skipIf')) {
     return false;
@@ -122,7 +130,7 @@ export function createActionDispatcher(config: ActionDispatcherConfig): ActionDi
       store.set('/ui/notifications', [
         ...notifications,
         {
-          id: crypto.randomUUID(),
+          id: createNotificationId(),
           message: params.message,
           type: params.type ?? 'info',
           title: params.title,

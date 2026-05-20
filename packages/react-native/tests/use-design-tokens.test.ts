@@ -44,6 +44,8 @@ describe('useDesignTokens (RN)', () => {
     const t = useDesignTokens(undefined);
     expect(t.typography.weight.bold).toBe('700');
     expect(t.typography.weight.normal).toBe('400');
+    expect(t.typography.weight.medium).toBe('500');
+    expect(t.typography.weight.semibold).toBe('600');
   });
 
   it('extracts custom elevation from tokens', () => {
@@ -157,5 +159,31 @@ describe('useDesignTokens (RN)', () => {
 
     // Identity
     expect(t.identity.surface).toBe(DEFAULTS.identity.surface);
+  });
+
+  it('exposes the full RN identity surface used by primitives', () => {
+    const t = useDesignTokens({
+      identity: {
+        borderColor: 'primary',
+        elevationColor: 'accent',
+        overrideSurfaceBorders: true,
+        overrideInputButtons: true,
+        headingColor: 'accent',
+        background: { color: '#111827' },
+        gradients: { buttons: 'soft', cards: true, headers: true, text: 'vibrant' },
+        icons: { weight: 'bold', container: 'circle', containerColor: 'accent' },
+        images: { corners: 'circle', overlay: 'gradient-bottom', border: true },
+      },
+    });
+
+    expect(t.identity.borderColor).toBe('primary');
+    expect(t.identity.elevationColor).toBe('accent');
+    expect(t.identity.overrideSurfaceBorders).toBe(true);
+    expect(t.identity.overrideInputButtons).toBe(true);
+    expect(t.identity.headingColor).toBe('accent');
+    expect(t.identity.background).toEqual({ color: '#111827' });
+    expect(t.identity.gradients).toEqual({ buttons: 'soft', cards: true, headers: true, text: 'vibrant' });
+    expect(t.identity.icons).toEqual({ weight: 'bold', container: 'circle', containerColor: 'accent' });
+    expect(t.identity.images).toEqual({ corners: 'circle', overlay: 'gradient-bottom', border: true });
   });
 });

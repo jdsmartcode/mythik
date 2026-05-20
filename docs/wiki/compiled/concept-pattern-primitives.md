@@ -30,13 +30,13 @@ sources: [docs/consumer/reference-doc.md#rules-174-179]
 { "kind": "custom-svg", "shapes": "<circle cx=\"5\" cy=\"5\" r=\"2\"/>", "tileSize": 10 }
 ```
 
-`sanitizeSVGShapes` uses regex pre-strip + DOMPurify allowlist:
+`sanitizeSVGShapes` uses platform-safe regex pre-strip plus a strict SVG tag and attribute allowlist:
 - **Allowed**: circle, rect, path, line, polygon, polyline, ellipse,
   g, defs, gradients + geometric attrs.
 - **Rejected**: `<script>`, `<foreignObject>`, `<use href>`, `on*` events,
   `javascript:` URLs.
 
-Cross-platform safe (isomorphic-dompurify).
+Cross-platform safe without DOM-only sanitizer dependencies.
 
 ## Example
 

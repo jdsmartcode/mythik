@@ -1,5 +1,3 @@
-import DOMPurify from 'isomorphic-dompurify';
-
 const ALLOWED_TAGS = [
   'circle', 'rect', 'path', 'line', 'polygon', 'polyline', 'ellipse',
   'g', 'defs', 'linearGradient', 'radialGradient', 'stop',
@@ -18,10 +16,11 @@ const ALLOWED_ATTR = [
   'id', 'class',
 ];
 
-// Pre-strip forbidden structural elements that confuse DOMPurify's SVG parser.
-// foreignObject + iframe + use-with-href-external cause DOMPurify to bail on
-// the entire SVG subtree in jsdom. We remove them via regex first, then
-// DOMPurify handles the remaining whitelist enforcement on shapes + attrs.
+const ALLOWED_TAG_LOOKUP = new Map(ALLOWED_TAGS.map((tag) => [tag.toLowerCase(), tag]));
+const ALLOWED_ATTR_LOOKUP = new Set(ALLOWED_ATTR.map((attr) => attr.toLowerCase()));
+
+// Pre-strip structural elements before the whitelist pass so wrappers cannot
+// smuggle executable SVG content through otherwise-valid descendants.
 function prestripForbidden(raw: string): string {
   return raw
     // Self-closing or with content
@@ -41,17 +40,69 @@ function prestripForbidden(raw: string): string {
 }
 
 export function sanitizeSVGShapes(raw: string): string {
-  // Defense in depth: regex-strip known-bad elements first, then DOMPurify
-  // enforces whitelist on what remains.
   const prestripped = prestripForbidden(raw);
-  const wrapped = `<svg xmlns="http://www.w3.org/2000/svg">${prestripped}</svg>`;
-  const sanitized = DOMPurify.sanitize(wrapped, {
-    ALLOWED_TAGS: ['svg', ...ALLOWED_TAGS],
-    ALLOWED_ATTR: ['xmlns', ...ALLOWED_ATTR],
-    PARSER_MEDIA_TYPE: 'image/svg+xml',
-    IN_PLACE: false,
-    RETURN_DOM: false,
-    RETURN_DOM_FRAGMENT: false,
+  return prestripped
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<\?[\s\S]*?\?>/g, '')
+    .replace(/<![^>]*>/g, '')
+    .replace(/<\/?([A-Za-z][\w:-]*)([^>]*)>/g, (match, rawTag: string, rawAttrs: string) => {
+      const canonicalTag = ALLOWED_TAG_LOOKUP.get(rawTag.toLowerCase());
+      if (!canonicalTag) return '';
+
+      if (match.startsWith('</')) {
+        return `</${canonicalTag}>`;
+      }
+
+      const attrs = sanitizeAttributes(rawAttrs);
+      const closing = /\/\s*>$/.test(match) ? ' /' : '';
+      return `<${canonicalTag}${attrs}${closing}>`;
+    })
+    .trim();
+}
+
+function sanitizeAttributes(rawAttrs: string): string {
+  const attrs: string[] = [];
+  const attrPattern = /([A-Za-z_:][\w:.-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+
+  for (const match of rawAttrs.matchAll(attrPattern)) {
+    const rawName = match[1];
+    const name = rawName.toLowerCase();
+    if (!ALLOWED_ATTR_LOOKUP.has(name) || name.startsWith('on')) continue;
+
+    const value = match[2] ?? match[3] ?? match[4];
+    if (value === undefined || !isSafeAttributeValue(value)) continue;
+
+    attrs.push(`${name}="${escapeAttributeValue(value)}"`);
+  }
+
+  return attrs.length > 0 ? ` ${attrs.join(' ')}` : '';
+}
+
+function isSafeAttributeValue(value: string): boolean {
+  const normalized = decodeAttributeEntities(value).replace(/[\u0000-\u001F\u007F\s]+/g, '').toLowerCase();
+  if (normalized.includes('javascript:') || normalized.includes('data:')) return false;
+  if (/url\(["']?(?:https?:|javascript:|data:)/i.test(normalized)) return false;
+  return true;
+}
+
+function decodeAttributeEntities(value: string): string {
+  return value.replace(/&#(x[0-9a-f]+|\d+);?/gi, (_, rawCode: string) => {
+    const radix = rawCode.toLowerCase().startsWith('x') ? 16 : 10;
+    const body = radix === 16 ? rawCode.slice(1) : rawCode;
+    const codePoint = Number.parseInt(body, radix);
+    if (!Number.isFinite(codePoint)) return '';
+    try {
+      return String.fromCodePoint(codePoint);
+    } catch {
+      return '';
+    }
   });
-  return sanitized.replace(/^<svg[^>]*>/i, '').replace(/<\/svg>$/i, '').trim();
+}
+
+function escapeAttributeValue(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 }

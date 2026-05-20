@@ -36,13 +36,13 @@ are the npm publish surface.
 
 ## The bet
 
-Mythik starts from a simple bet: an application can live as a validated,
-editable, versioned contract in data. If that idea makes sense to you,
-the rest of the pieces fit together: specs in a database, agents working
-through the same validation flow, and changes that only reach runtime
-when the whole contract remains coherent.
+Mythik is an **AI-first JSON-native app framework**. Most of your app
+lives as validated JSON specs loaded at runtime from your database, not
+source code that must be regenerated and redeployed for every change.
+AI agents compose those specs from a documented vocabulary; Mythik
+validates them before they take effect.
 
-### 1. Spec-driven
+### 1. JSON-native
 
 The source of truth is a JSON document in a database, not code in a
 repo. A "screen" is a row, not a `.tsx` file. Changing what users see
@@ -99,13 +99,13 @@ history. Different environments diverge over time. The team accepts
 this because doing it right is expensive — except it's not, if the
 framework is designed for it from day zero.
 
-Mythik's bet: if the spec is the source of truth instead of the code,
-all three problems collapse into one. AI doesn't generate "the app" —
-it generates *specs*, validated against a contract. UI tedium
-disappears because the spec is ~10× shorter than the code it
-generates. Governance is built into the framework. And because each
-spec is its own document, the blast radius of any change is contained:
-a bad edit on one screen cannot break another.
+Mythik's bet: if the validated JSON contract is the source of truth
+instead of generated code, all three problems collapse into one. AI
+doesn't generate "the app" — it patches the contract Mythik can prove.
+UI tedium disappears because the spec is ~10× shorter than the code it
+replaces. Governance is built into the framework. And because each spec
+is its own document, the blast radius of any change is contained: a bad
+edit on one screen cannot break another.
 
 ---
 
@@ -374,7 +374,7 @@ not change as the app grows.
 | [`mythik-react`](packages/react/) | React renderer, app shell, primitive registry with 38 built-ins | published |
 | [`mythik-cli`](packages/cli/) | The `mythik` command + programmatic CLI API. The AI-first surface to the framework | published |
 | [`mythik-server`](packages/server/) | Declarative REST server from an `ApiSpec` — auth, RLS, catalogs, CRUD | published |
-| [`mythik-react-native`](packages/react-native/) | Repository preview track. Not part of the supported npm publish surface yet | preview |
+| [`mythik-react-native`](packages/react-native/) | React Native and Expo renderer with an explicit primitive support matrix | public preview |
 
 Each package's README focuses on its specific role within the
 framework. Read them for installation specifics and per-package
@@ -441,10 +441,11 @@ edited directly.
 
 ## Release status
 
-The core, React, CLI, and server packages are the supported npm
-publish surface. React Native work remains in the repository as a
-preview track and is intentionally not part of the supported publish
-surface yet.
+The core, React, CLI, server, and React Native packages are the npm
+publish surface. `mythik-react-native` is a public preview release line:
+it ships with an explicit support matrix and real native smoke coverage
+while native milestone primitives remain outside the supported surface
+until their platform adapters are complete.
 
 The framework is shipped for real-world feedback. APIs are documented
 and stable enough to build production apps; expect refinements as

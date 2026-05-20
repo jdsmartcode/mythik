@@ -11,6 +11,11 @@ import { resolveCommon } from '../primitives/solid.js';
 const DEFAULT_SPACING = 20;
 const DEFAULT_TILE = 20;
 
+function normalizeTileSize(value: unknown): number {
+  const numeric = Number(value ?? DEFAULT_TILE);
+  return Number.isFinite(numeric) && numeric > 0 ? numeric : DEFAULT_TILE;
+}
+
 export function resolvePattern(config: PatternLayerConfig, index: number): LayerSpec {
   let svg: string;
   let tileSize: number;
@@ -42,7 +47,7 @@ export function resolvePattern(config: PatternLayerConfig, index: number): Layer
       break;
     case 'custom-svg': {
       const sanitized = sanitizeSVGShapes(config.shapes ?? '');
-      tileSize = config.tileSize ?? DEFAULT_TILE;
+      tileSize = normalizeTileSize((config as { tileSize?: unknown }).tileSize);
       const id = `custom-${index}-${tileSize}`;
       svg = `<pattern id="${id}" width="${tileSize}" height="${tileSize}" patternUnits="userSpaceOnUse">${sanitized}</pattern>`;
       break;

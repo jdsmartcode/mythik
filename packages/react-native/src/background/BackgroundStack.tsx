@@ -5,6 +5,7 @@ import { resolveBackgroundLayers, BACKGROUND_RECIPES } from 'mythik';
 import type { LayerBackground, LayerSpec, BlobV2Config } from 'mythik';
 import { BackgroundLayer } from './BackgroundLayer.js';
 import { BlobLayer } from './BlobLayer.js';
+import { isDevelopmentRuntime } from '../runtime-helpers.js';
 
 interface BackgroundStackProps {
   background?: LayerBackground | string;
@@ -47,7 +48,7 @@ function renderLayer(
   i: number,
   palette: BackgroundStackProps['palette'],
 ): React.ReactElement {
-  if (spec.kind === 'blobs' && !palette && process.env.NODE_ENV !== 'production') {
+  if (spec.kind === 'blobs' && !palette && isDevelopmentRuntime()) {
     // Mirror web dev-warn so Task 20 misuse (forgetting to thread tokens) is
     // surfaced on both platforms.
     // eslint-disable-next-line no-console
@@ -59,7 +60,7 @@ function renderLayer(
     // Task 19 review I2 — RN has no mixBlendMode equivalent on View. Dev-warn
     // when a spec requests a non-normal blendMode so cross-platform visual
     // drift is surfaced instead of silently dropped.
-    if (process.env.NODE_ENV !== 'production' && spec.common.blendMode !== 'normal') {
+    if (isDevelopmentRuntime() && spec.common.blendMode !== 'normal') {
       // eslint-disable-next-line no-console
       console.warn(
         `BackgroundStack (RN): blendMode="${spec.common.blendMode}" not supported on RN — blob layer will render without blend. Web applies mixBlendMode; RN parity for compositing lands in a future milestone.`,
