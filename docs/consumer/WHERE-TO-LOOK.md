@@ -16,7 +16,7 @@ This file maps **"I need to understand or customize X"** to which framework sour
 - Rule lookup → `reference-doc.md`.
 - ApiSpec / server contract surface → `ai-context-api.md`.
 - Runtime behavior reference (timing matrix, reserved state paths, store coordination) → `ai-context-runtime-semantics.md`. **Read this before reaching for source.**
-- Routine edits to an existing persisted spec. Use the CLI loop instead: `mythik manifest <id>` -> `mythik elements <id> <ids>` -> `mythik patch <id> --from-file patch.json` -> verify. Source reading is not a substitute for inspecting the live persisted spec.
+- Routine edits to an existing persisted spec. Use the CLI loop instead: `mythik manifest <id>` -> `mythik elements <id> <ids>` -> `mythik patch <id> --from-file patch.json --author <agent>` -> validate -> verify. Source reading is not a substitute for inspecting the live persisted spec.
 
 ## How source paths in this file work
 

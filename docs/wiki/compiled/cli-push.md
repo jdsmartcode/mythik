@@ -15,9 +15,10 @@ spec writes** — `SpecStore.save()` is `@internal`.
 ### Shell — single file
 
 ```bash
-mythik push <id> --from-file spec.json
-mythik push <id> < spec.json          # stdin
-cat spec.json | mythik push <id>      # pipe
+mythik push <id> --from-file spec.json --author <agent>
+mythik push <id> --from-file spec.json --replace --author <agent>
+mythik push <id> --from-file - --author <agent>          # stdin
+cat spec.json | mythik push <id> --author <agent>        # pipe
 mythik push <id> <<'EOF'              # heredoc
 { ... }
 EOF
@@ -30,7 +31,7 @@ EOF
 ### Bulk — directory
 
 ```bash
-mythik push --from-dir ./specs/
+mythik push --from-dir ./specs/ --author <agent>
 ```
 
 Sequential per-file push of every `*.json`. **Continue-on-error**:
@@ -40,13 +41,21 @@ recovers by fixing failures and re-running.
 ### Programmatic — `mythik-cli/api`
 
 ```ts
+import { readFile } from 'node:fs/promises';
 import { runPush, type PushOptions, type PushResult } from 'mythik-cli/api';
 
-const result = await runPush({ id: 'my-screen', spec: doc, json: true });
+const input = await readFile('spec.json', 'utf8');
+const result = await runPush('my-screen', input, {
+  store,
+  author: 'agent',
+  json: true,
+  force: false
+} satisfies PushOptions);
 const data = JSON.parse(result.output) as PushResult;
 ```
 
-Same code path as the binary, no shell. Pass `json: true` to receive
+Same code path as the binary, no shell. Provide the same `SpecStore`
+you would configure the CLI with. Pass `json: true` to receive
 structured `PushResult`.
 
 ## Input precedence
@@ -56,6 +65,8 @@ structured `PushResult`.
 - `--from-file` plus a positional argument is still a conflict.
 - `--from-dir` is mutually exclusive with `<screen>` argument and `--from-file`.
 - Conflicts produce explicit error + exit 1.
+- Existing specs require explicit `--replace`.
+- Persisted writes require `--author <name>` or intentional `--allow-unversioned`.
 
 ## Validation behavior
 
@@ -67,8 +78,8 @@ structured `PushResult`.
 
 ## Versioning
 
-`--author <name>` activates `VersionedSpecStore.saveVersion()`. See
-[[@cli-versioning-author]].
+`--author <name>` activates `VersionedSpecStore.saveVersion()` when
+available. See [[@cli-versioning-author]].
 
 ## Constraints / Anti-patterns
 
@@ -83,6 +94,7 @@ structured `PushResult`.
 - [[@cli-programmatic-api]]
 - [[@cli-lint]]
 - [[@antipattern-store-save-bypass]]
+- [[@concept-agent-context-protocol]]
 
 ## Sources (raw)
 

@@ -36,11 +36,15 @@ are the npm publish surface.
 
 ## The bet
 
-Mythik is an **AI-first JSON-native app framework**. Most of your app
-lives as validated JSON specs loaded at runtime from your database, not
-source code that must be regenerated and redeployed for every change.
-AI agents compose those specs from a documented vocabulary; Mythik
-validates them before they take effect.
+Mythik is a contract runtime for apps and APIs. Screens, actions,
+backend endpoints, editor workflows, version history, and diagnostics
+live as validated JSON in your store. The host app stays small and
+stable; the contract changes.
+
+That is the shift: AI does not have to rewrite your application code to
+change what the product does. It reads the contract, patches the
+contract, validates the contract, and, with **Reveal**, asks the running app
+what actually happened.
 
 ### 1. JSON-native
 
@@ -53,20 +57,25 @@ new theme token — ships in milliseconds: a `mythik patch` writes the
 new version, the next fetch picks it up, no rebuild, no CDN bust, no
 deploy.
 
-### 2. AI-first
+### 2. Agent-native
 
-Your favorite AI agent can drive Mythik end-to-end. The CLI exposes
-the full workflow — read structure, propose patches, validate, promote
-between environments, query history — and the same surface is
-available as a programmatic API the agent calls without shell-quoting
-issues.
+Your favorite AI agent can drive Mythik end-to-end, but Mythik does
+not depend on prompt folklore. The framework ships the operating model
+the agent needs: bundled docs that match the installed runtime,
+project-local **Agent Protocol** files, machine-readable diagnostics, and a
+CLI/programmatic API built for small validated patches.
 
-Documentation ships *inside* the npm package — at
-`node_modules/mythik/docs/` — so the docs an agent reads always match
-the installed version of the framework, with no external doc fetching
-and no drift between docs and runtime. Errors return structured data:
-paths, rule IDs, suggestion text. The agent iterates at network speed,
-without human supervision in the loop.
+Mythik teaches Mythik to the AI. `agent init` installs the local
+workflow into `AGENTS.md` or `CLAUDE.md`; `agent context` summarizes
+the active store; `manifest` and `elements` let the agent read only
+what it needs; `patch --from-file --author` writes through the
+validation gate.
+
+**Reveal** completes the loop. When the app is running, Mythik can expose
+its live contract, state, actions, diagnostics, environment, and render
+errors as structured context through a local **Reveal Bridge**, so the
+agent fixes what the app is actually doing instead of guessing from
+source files or stale screenshots.
 
 ### 3. Contract-first
 
@@ -111,43 +120,101 @@ edit on one screen cannot break another.
 
 ## The Loop
 
-The fundamental Mythik interaction — between an AI agent and the
-framework — is a tight cycle:
+The core Mythik interaction is not "generate an app." It is a tight,
+auditable loop where the agent reads the contract, patches the
+contract, validates the contract, and verifies reality.
 
+```text
+agent context
+     |
+     v
+manifest -> elements -> patch --from-file --author -> validate -> verify
+   ^                         |                         |
+   |                         v                         v
+   |              structured diagnostics        manifest / elements
+   |                                             history / Reveal
+   +---------------------- refine and retry ----------------------+
 ```
-       ┌──────────────────────────────────────────────────┐
-       │                                                  │
-       ▼                                                  │
-   manifest  ──▶  elements  ──▶  patch  ──▶  observe
-   (read           (read just     (RFC 6902      (the
-    structure)      what you       diff;           next
-                    need)          atomic          manifest)
-                                   validation
-                                   on push)
+
+Every step is shaped for AI work. `manifest` gives structure without
+dumping the whole spec. `elements` reads only the nodes that matter.
+`--toon` trims token weight for large reads. `patch` carries a small
+RFC 6902 diff instead of a full-document rewrite. Errors return paths,
+rule IDs, and suggestion text the agent can use for the next attempt.
+
+**Self-correction is built into the gate.** When a patch breaks the
+contract, Mythik rejects it before persistence. The agent reads the
+diagnostics, refines the patch, and retries. When the patch passes,
+`validate` and `verify` close the loop. Verification can be structural
+(`manifest`, `elements`, `history`) or live (`reveal current`,
+`reveal screen`, `reveal element`) when a running app is available.
+
+For drafts and candidates outside the stored-spec loop, `mythik lint
+--from-file <draft>.json` and `mythik validate <spec-id>` run the same
+validators read-only. The result is fast iteration without half-baked
+writes.
+
+---
+
+## Mythik Reveal: runtime context for agents
+
+**Mythik Reveal** gives AI agents structured runtime context from the
+app that is actually running: mounted screens, resolved props, selected
+state, events, diagnostics, and render errors.
+
+When an app misbehaves, a fresh agent usually guesses from stale specs,
+screenshots, logs, or source files. **Reveal** changes that loop: the app
+can expose its live contract through a local, token-protected bridge, so
+the agent asks the runtime what actually mounted before proposing a
+patch.
+
+A **Reveal** context can include:
+
+- the active renderer and environment
+- the mounted spec summary
+- selected screen or element context
+- resolved public props and element dependencies
+- included state paths, with redaction
+- render errors, warnings, action/dataSource events, and diagnostics
+- patch target metadata when the runtime can identify a versioned spec
+
+Start the local bridge:
+
+```bash
+npx mythik reveal start --port 17373
 ```
 
-Every step is a network round-trip — and for an AI agent, every read
-is also a token cost. The framework optimizes both: patches are RFC
-6902 (small), validation runs in milliseconds, specs are fetched
-lazily, errors return machine-readable diagnostics, and `--toon`
-output trims the token weight of large manifests and elements so the
-agent's context window lasts longer.
+Pass the printed `MYTHIK_REVEAL_URL` and `MYTHIK_REVEAL_TOKEN` into
+your development host:
 
-**Self-correction is built into `patch`.** When the patch breaks the
-contract, the gate rejects atomically and returns structured
-diagnostics: failing rule IDs, paths, suggestion text. The agent reads
-the error, refines the patch, and retries. No half-baked write ever
-lands.
+```tsx
+const reveal = React.useMemo(() => ({
+  enabled: import.meta.env.DEV,
+  appName: 'my-app',
+  bridgeUrl: import.meta.env.VITE_MYTHIK_REVEAL_URL,
+  token: import.meta.env.VITE_MYTHIK_REVEAL_TOKEN,
+  environment: { id: 'dev', source: 'host' as const },
+  includeStatePaths: ['/ui', '/form'],
+  redactStatePaths: ['/auth', '/secrets'],
+}), []);
 
-For drafts and candidates *outside* the loop — local files not yet
-pushed, or stored specs being audited — `mythik lint --from-file
-<draft>.json` and `mythik validate <spec-id>` run the same validators
-read-only, no write. Useful when constructing complex multi-step
-changes locally before committing to a push.
+<MythikApp appSpec={appSpec} specStore={specStore} reveal={reveal} />;
+```
 
-A working AI agent runs this loop hundreds of times per session. The
-framework guarantees that no iteration produces a half-baked
-deployment, because validation is atomic.
+Then inspect the running app:
+
+```bash
+npx mythik reveal apps --json
+npx mythik reveal context --app my-app
+npx mythik reveal current --app my-app
+npx mythik reveal screen dashboard --app my-app
+npx mythik reveal element submit-button --app my-app
+```
+
+**Reveal** is development tooling. Keep it disabled in production, never
+commit **Reveal** tokens, and include only the state paths an agent needs.
+The point is simple: **Mythik Reveal** makes runtime truth available before
+the agent invents a theory.
 
 ---
 
@@ -155,9 +222,14 @@ deployment, because validation is atomic.
 
 Here's what an AI agent does to add a "due date" column to a task
 list. The example uses the live `mythik` CLI; output is illustrative.
+In a real project, `agent init` and `agent context` are usually already
+in place before the edit begins.
 
 ```bash
-# 1. Read the structure (cheap; no patch yet)
+# 0. Load the project's Mythik operating context
+$ npx mythik agent context --app task-app --include-screens --out .mythik/agent/context.md
+
+# 1. Read the stored contract (cheap; no patch yet)
 $ npx mythik manifest task-manager
 
 screen: layout (45 elements)
@@ -193,27 +265,36 @@ $ cat add-due-date.json
     "value": "due-input" }
 ]
 
-# 4. Push through the atomic validation gate
+# 4. Patch through the atomic validation gate
 $ npx mythik patch task-manager --from-file add-due-date.json --author claude
 
-✓ Patch applied. v3 → v4. 4 elements modified.
+✓ Patch applied. v3 -> v4. 4 elements modified.
 
-# 5. Test in dev environment
+# 5. Validate and ask the running app what it mounted
+$ npx mythik validate task-manager
+
+✓ Valid.
+
 $ npx mythik envs task-manager --set dev=4 --author claude
+
+$ npx mythik reveal screen task-manager --app task-app --json
+
+{ "renderErrors": [], "warnings": [], "screen": { "id": "task-manager" } }
 
 # 6. Promote when ready
 $ npx mythik promote task-manager --from dev --to production --confirm --author mldix
 
 ✓ Validated against contract.
 ✓ Cross-screen consistency check passed.
-✓ Pointer moved: production v3 → v4.
+✓ Pointer moved: production v3 -> v4.
    Live in production: 0 ms.
 ```
 
 No rebuild. No CI. No deploy. The next user to load `task-manager`
 sees the new column. History records what changed, who changed it,
-and when. The version is queryable, replayable, rollbackable to any
-previous state — without rewriting history.
+and when. **Reveal** confirms what the running app mounted. The version is
+queryable, replayable, rollbackable to any previous state without
+rewriting history.
 
 The CLI output above is what a human types. An AI agent does the same
 thing through `mythik-cli/api`, with structured input/output, no shell
@@ -223,8 +304,27 @@ escaping. **The loop has the same shape for both.**
 
 ## What comes built in
 
-Three properties that fall out of treating the spec as the source of
+Five properties that fall out of treating the spec as the source of
 truth.
+
+### Agent-native operation
+
+Mythik does not assume a human will sit beside every fresh agent and
+explain the framework. `agent init` and `agent context` put the
+operating contract inside the project: what store is active, which
+files are drafts, how to patch, when to lint, when to use **Reveal**, and
+how to verify the result.
+
+The framework carries its own workflow.
+
+### Runtime truth is queryable
+
+Traditional debugging asks the agent to infer behavior from code and
+screenshots. **Reveal** lets the app answer directly with structured
+runtime context: current screen, selected element, resolved props,
+included state, events, render errors, warnings, and diagnostics.
+
+The running app becomes part of the agent's context window.
 
 ### Versioning is structural, not optional
 
@@ -287,6 +387,18 @@ For a React app:
 npm install mythik mythik-react
 npm install -D mythik-cli
 ```
+
+For React Native and Expo (public preview):
+
+```bash
+npm install mythik mythik-react-native
+```
+
+Expo SDK 52, 53, and 54 are the tested native line. Native peer
+packages are installed with `npx expo install` so Expo selects versions
+compatible with your SDK; see
+[`mythik-react-native`](packages/react-native/) for the full native
+setup checklist.
 
 For a Mythik-backed REST server:
 
@@ -372,7 +484,7 @@ not change as the app grows.
 |---|---|---|
 | [`mythik`](packages/core/) | Core runtime: spec types, validation, expressions, actions, stores, versioning, editor sessions | published |
 | [`mythik-react`](packages/react/) | React renderer, app shell, primitive registry with 38 built-ins | published |
-| [`mythik-cli`](packages/cli/) | The `mythik` command + programmatic CLI API. The AI-first surface to the framework | published |
+| [`mythik-cli`](packages/cli/) | The `mythik` command + programmatic CLI API. **Agent Protocol**, patch workflow, validation, versioning, environments, **Reveal** | published |
 | [`mythik-server`](packages/server/) | Declarative REST server from an `ApiSpec` — auth, RLS, catalogs, CRUD | published |
 | [`mythik-react-native`](packages/react-native/) | React Native and Expo renderer with an explicit primitive support matrix | public preview |
 
@@ -382,13 +494,15 @@ examples.
 
 ## CLI
 
-The `mythik` binary is the AI-first surface to the framework. The
-canonical workflow:
+The `mythik` binary is how humans and agents operate the contract
+without guessing. It reads structure, applies small validated patches,
+moves environment pointers, and exposes runtime truth through **Reveal**.
+The canonical workflow:
 
 ```bash
 npx mythik manifest <spec-id>           # read structure
 npx mythik elements <spec-id> <ids>     # read specific elements
-npx mythik patch <spec-id> --from-file patch.json  # apply RFC 6902 patch
+npx mythik patch <spec-id> --from-file patch.json --author <agent>  # versioned RFC 6902 patch
 npx mythik validate <spec-id>           # standalone validation
 npx mythik envs <spec-id> --set dev=N   # move dev pointer
 npx mythik promote <spec-id> --from dev --to production --confirm
@@ -399,6 +513,61 @@ npx mythik diff <spec-id> <from> <to>   # structural diff
 Use `--json` for machine-readable output and `--toon` (where supported)
 for token-efficient agent workflows.
 
+### Agent Protocol
+
+Mythik teaches Mythik to the AI.
+
+The goal is not to make every human memorize the framework's operating
+rules. The goal is to make the project carry those rules with it.
+**Agent Protocol** turns Mythik's workflow into local instructions the
+agent reads before it edits anything: where the source of truth lives,
+how to inspect a spec, how to patch safely, when to lint, when to use
+**Reveal**, and how to verify the result.
+
+Without it, a fresh agent may treat Mythik like ordinary JSON: pull the
+whole spec, rewrite a local file, push it back, and accidentally bypass
+the workflow that makes Mythik safe.
+
+- `agent init codex` creates/updates `AGENTS.md`.
+- `agent init claude` creates/updates `CLAUDE.md`.
+- `agent init all` creates/updates both files.
+
+`agent init` does not overwrite your whole agent file. It inserts or
+replaces only the Mythik-managed block between
+`<!-- mythik-agent-protocol:start -->` and
+`<!-- mythik-agent-protocol:end -->`, preserving any instructions you
+keep outside that block.
+
+The adapter files point the agent to shared `.mythik/agent/*`
+instructions: `context.md`, `protocol.md`, `commands.md`, `reveal.md`,
+and `safety.md`. Those files capture the canonical edit loop,
+source-of-truth rules, lint scope, TOON guidance, **Reveal** usage, and
+safety constraints.
+
+Run one `agent init` target for your agent, then refresh the project
+context file from the active Mythik store:
+
+```bash
+npx mythik agent init codex
+npx mythik agent context --app <app-id> --include-screens --out .mythik/agent/context.md
+```
+
+For Claude, use `npx mythik agent init claude`; for both, use
+`npx mythik agent init all`.
+
+Existing stored specs use the required loop:
+
+```text
+manifest -> elements -> patch --from-file --author -> validate -> verify
+```
+
+The active Mythik store is the source of truth. Local spec files are
+drafts, snapshots, migrations, backups, or fixtures unless a file store
+is intentionally configured. Use TOON for token-efficient reads when
+supported, for example `mythik elements <id> <target-ids> --toon`. Use
+`lint` before first-pushing local drafts, replacement files, bulk
+imports/migrations, and relevant consumer code changes.
+
 ```bash
 npx mythik docs path                    # locate bundled AI documentation
 npx mythik docs copy ./mythik-docs      # copy AI docs into project root
@@ -407,27 +576,53 @@ npx mythik docs copy ./mythik-docs      # copy AI docs into project root
 Programmatic use bypasses shell quoting:
 
 ```ts
+import { readFile } from 'node:fs/promises';
 import { runPatch } from 'mythik-cli/api';
 
-await runPatch({
-  screen: 'task-manager',
-  fromFile: 'patch.json',
+const patches = JSON.parse(await readFile('patch.json', 'utf8'));
+await runPatch('task-manager', patches, {
+  store,
+  author: 'agent-name',
   json: true,
 });
 ```
 
 ## Documentation
 
-The `mythik` npm package bundles the canonical AI documentation under
-`node_modules/mythik/docs/`. After install, point an AI agent at the
-printed path:
+Mythik documentation is part of the product, not an external website a
+fresh agent may or may not find. It ships inside the npm package, so
+the framework knowledge an agent reads matches the runtime your project
+installed.
+
+Use `docs path` for the full bundled corpus:
 
 ```bash
 npx mythik docs path
 # /your/project/node_modules/mythik/docs
 ```
 
-Inside that directory:
+Copy it into a project when you want a visible local reference:
+
+```bash
+npx mythik docs copy ./mythik-docs
+```
+
+Use **Agent Protocol** when you want Mythik to teach the local workflow to
+the AI:
+
+```bash
+npx mythik agent init codex
+npx mythik agent init claude
+npx mythik agent context --app <app-id> --include-screens --out .mythik/agent/context.md
+```
+
+`agent init` creates or updates `AGENTS.md` and `CLAUDE.md` through a
+Mythik-managed block, preserving your own project instructions outside
+that block. `agent context` writes the current store, app, screens,
+commands, safety rules, and **Reveal** guidance into `.mythik/agent/` so a
+fresh agent starts with the framework's operating model already loaded.
+
+Inside `node_modules/mythik/docs/`:
 
 - `consumer/ai-context.md` — spec-generation primer (rules and traps)
 - `consumer/ai-context-primitives.md` — every primitive's props
@@ -437,15 +632,18 @@ Inside that directory:
 - `llms.txt` — index for AI tools that read it
 
 The wiki is generated from the canonical consumer docs. It is not
-edited directly.
+edited directly. The docs explain the framework; **Agent Protocol** turns
+that knowledge into project-local operating instructions; **Reveal** lets
+the running app add live truth when the agent needs to debug behavior.
 
 ## Release status
 
 The core, React, CLI, server, and React Native packages are the npm
-publish surface. `mythik-react-native` is a public preview release line:
-it ships with an explicit support matrix and real native smoke coverage
-while native milestone primitives remain outside the supported surface
-until their platform adapters are complete.
+publish surface. `mythik-react-native` follows the same version line as
+the rest of Mythik, but remains a public preview while native primitive
+parity and smoke coverage continue to expand. It ships with an explicit
+support matrix, and native milestone primitives remain outside the
+supported surface until their platform adapters are complete.
 
 The framework is shipped for real-world feedback. APIs are documented
 and stable enough to build production apps; expect refinements as

@@ -16,17 +16,20 @@ forms are documented in [[@cli-push]] and rule 248.
 mythik init   --store supabase --url <url> --key $MYTHIK_API_KEY  # configure
 mythik docs path                                                  # locate bundled AI docs
 mythik docs copy ./mythik-docs                                    # copy docs for an AI agent
-mythik push <screen>                                              # create/replace
+mythik push <screen> --from-file spec.json --author <name>        # create
+mythik push <screen> --from-file spec.json --replace --author <name> # replace
 mythik pull <screen>                                              # export to stdout
 mythik manifest <screen>                                          # structural tree
 mythik elements <screen> <id1,id2,...>                            # element details
-mythik patch <screen> --from-file patch.json                      # RFC 6902
+mythik patch <screen> --from-file patch.json --author <name>      # RFC 6902
 mythik validate <screen>                                          # validate
 mythik delete <screen> --confirm                                  # delete (requires --confirm)
 mythik tokens --dna '{"primary":"#0D9488"}' --json                # inspect tokens
 mythik contract --app <id> --api <id>                             # cross-validate
 mythik lint [--from-file path | --from-dir folder]                # detect anti-patterns
 mythik history <screen>                                           # version history
+mythik agent init codex                                           # install agent protocol
+mythik agent context --app <id> --include-screens                 # generate agent context
 ```
 
 ## Common flags
@@ -48,8 +51,9 @@ Manifest output adapts per doctype. See [[@cli-app-spec]].
 1. **`docs path`** - locate the installed AI docs
 2. **`manifest`** - see structure, decide what to modify
 3. **`elements`** - inspect specific elements
-4. **`patch --from-file patch.json`** - apply surgical changes
-5. **`manifest`** - verify
+4. **`patch --from-file patch.json --author <name>`** - apply surgical changes
+5. **`validate`** - check the stored result
+6. **`manifest`** - verify
 
 ## Related concepts
 
@@ -70,6 +74,7 @@ Manifest output adapts per doctype. See [[@cli-app-spec]].
 - [[@cli-versioning-author]]
 - [[@cli-app-spec]]
 - [[@cli-programmatic-api]]
+- [[@cli-agent]]
 
 ## Sources (raw)
 

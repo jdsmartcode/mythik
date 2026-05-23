@@ -1,6 +1,6 @@
 # Mythik - Compiled Wiki
 
-Compiled from `docs/consumer/` into **327 atomic articles**. The wiki is optimized for AI consumption: each article is one concept, and `_index.md` is the flat searchable graph.
+Compiled from `docs/consumer/` into **331 atomic articles**. The wiki is optimized for AI consumption: each article is one concept, and `_index.md` is the flat searchable graph.
 
 ## Reading order for first-time spec authoring
 
@@ -10,7 +10,9 @@ Compiled from `docs/consumer/` into **327 atomic articles**. The wiki is optimiz
 4. [concept-expression-contexts](concept-expression-contexts.md) and [concept-expression-timing](concept-expression-timing.md) - where expressions work and when they resolve.
 5. [concept-primitives-overview](concept-primitives-overview.md) and [primitive-spatial-map](primitive-spatial-map.md) - primitives, including the spatial-map editor surface.
 6. [cli-existing-spec-edit-loop](cli-existing-spec-edit-loop.md) - required loop for modifying existing persisted specs.
-7. [cli-docs](cli-docs.md) - locate or copy the bundled AI documentation after `npm install`.
+7. [concept-mythik-reveal](concept-mythik-reveal.md) and [cli-reveal](cli-reveal.md) - inspect live runtime context before guessing.
+8. [concept-agent-context-protocol](concept-agent-context-protocol.md) and [cli-agent](cli-agent.md) - install the project-local AI operating contract.
+9. [cli-docs](cli-docs.md) - locate or copy the bundled AI documentation after `npm install`.
 
 ## Publish notes
 
@@ -23,8 +25,8 @@ Compiled from `docs/consumer/` into **327 atomic articles**. The wiki is optimiz
 
 - [Actions](#actions) - 19
 - [Anti-patterns](#anti-patterns) - 21
-- [CLI](#cli) - 19
-- [Concepts](#concepts) - 177
+- [CLI](#cli) - 21
+- [Concepts](#concepts) - 179
 - [Expressions](#expressions) - 22
 - [Paths](#paths) - 13
 - [Patterns](#patterns) - 18

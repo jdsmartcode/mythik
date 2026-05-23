@@ -50,7 +50,7 @@ export type { WatcherConfig, WatcherEngine } from './watchers/engine.js';
 export { createActionDispatcher } from './actions/dispatcher.js';
 export type { ActionDispatcherConfig, ActionDispatcherInstance } from './actions/dispatcher.js';
 export { createTransactionEngine } from './actions/transaction-engine.js';
-export type { TransactionEngine, TransactionEngineConfig } from './actions/transaction-engine.js';
+export type { TransactionEngine, TransactionEngineConfig, TransactionObserver, TransactionObserverEvent } from './actions/transaction-engine.js';
 export { resolveMotionConfig, calculateTimeline } from './motion/engine.js';
 export type { MotionConfig, ResolvedMotionStep, ResolvedMotionSequence } from './motion/engine.js';
 export { createRouter } from './navigation/router.js';
@@ -58,7 +58,7 @@ export type { NavigationConfig, AuthConfig, ScreenConfig, RouterInstance } from 
 export { createFetchEngine } from './data/fetch.js';
 export type { FetchConfig, FetchEngine } from './data/fetch.js';
 export { createDataSourcesEngine } from './data/data-sources.js';
-export type { DataSourcesEngine, DataSourcesEngineConfig } from './data/data-sources.js';
+export type { DataSourceObserverEvent, DataSourcesEngine, DataSourcesEngineConfig, DataSourcesObserver } from './data/data-sources.js';
 export { createOfflineEngine } from './data/offline.js';
 export type { OfflineConfig, OfflineEngine, QueuedMutation } from './data/offline.js';
 export { createRealtimeEngine } from './data/realtime.js';
@@ -188,6 +188,29 @@ export { createSupabaseStorageAdapter } from './storage/supabase.js';
 export type { SupabaseStorageAdapterConfig } from './storage/supabase.js';
 export { createUrlStorageAdapter } from './storage/url.js';
 export type { UrlStorageAdapterConfig } from './storage/url.js';
+
+// Reveal - browser-safe runtime context for AI agents
+export type * from './reveal/types.js';
+export type * from './reveal/protocol.js';
+export { applyRevealLimits, DEFAULT_REVEAL_LIMITS } from './reveal/truncation.js';
+export { DEFAULT_REVEAL_REDACTION, pickRevealStatePaths, redactRevealValue } from './reveal/redaction.js';
+export { createRevealRecorder } from './reveal/recorder.js';
+export type { RevealRecorder, RevealRecorderConfig, RevealRecordInput } from './reveal/recorder.js';
+export { buildRevealContext } from './reveal/context.js';
+export type { BuildRevealContextInput } from './reveal/context.js';
+export { inspectAgentDocument } from './agent-context/inventory.js';
+export type {
+  AgentCatalogSummary,
+  AgentDataSourceSummary,
+  AgentDocumentInspection,
+  AgentDocumentInventory,
+  AgentDocumentSummary,
+  AgentEditorSessionSummary,
+  AgentElementSummary,
+  AgentEndpointSummary,
+  AgentScreenRef,
+  InspectAgentDocumentOptions,
+} from './agent-context/inventory.js';
 
 // Variants — component variant resolution
 export { resolveVariant, resolveTokenRefs } from './renderer/variants.js';

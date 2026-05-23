@@ -13,7 +13,7 @@ interface MythikScreenProps {
  * Used as the component for each React Navigation screen.
  */
 export function MythikScreen({ route }: MythikScreenProps) {
-  const { appEngine, svc, fetcher } = useAppContext();
+  const { appEngine, svc, fetcher, reveal } = useAppContext();
   const screenId = route.params?.screenId;
   const [spec, setSpec] = React.useState<Spec | null>(null);
 
@@ -41,6 +41,8 @@ export function MythikScreen({ route }: MythikScreenProps) {
       spec={spec}
       instance={svc}
       fetcher={fetcher}
+      reveal={reveal}
+      screenId={screenId}
     />
   );
 }

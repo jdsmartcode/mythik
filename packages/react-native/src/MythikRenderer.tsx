@@ -12,6 +12,8 @@ import { cssToNative } from './css-to-native.js';
 import { toMotionViewProps, mergeInteractionStyles } from './motion-adapter.js';
 import { isDevelopmentRuntime } from './runtime-helpers.js';
 import type { AnimatableValue } from './types.js';
+import { createReactNativeRevealRuntime } from './reveal/runtime.js';
+import type { ReactNativeRevealConfig } from './reveal/types.js';
 
 /**
  * Gate for LayerBackground root mount — RN parity with web
@@ -56,6 +58,10 @@ interface MythikRendererProps {
   fetcher?: (url: string, options?: RequestInit) => Promise<Response>;
   /** Enable auto-skeleton loading placeholders. Default: true. */
   autoSkeleton?: boolean;
+  /** Opt-in local Reveal runtime context for AI-assisted diagnosis. */
+  reveal?: ReactNativeRevealConfig;
+  /** Screen id supplied by MythikApp/MythikScreen for Reveal patch targeting. */
+  screenId?: string;
 }
 
 const DEFAULT_MYTHIK_CONFIG: MythikConfig = {};
@@ -339,7 +345,7 @@ function renderNode(
 
 // --- Main component ---
 
-export function MythikRenderer({ spec, config, instance, autoDeviceContext = true, fetcher, autoSkeleton = true }: MythikRendererProps) {
+export function MythikRenderer({ spec, config, instance, autoDeviceContext = true, fetcher, autoSkeleton = true, reveal, screenId }: MythikRendererProps) {
   const effectiveConfig = config ?? DEFAULT_MYTHIK_CONFIG;
   const svc = React.useMemo(() => {
     if (instance) return instance;
@@ -366,6 +372,8 @@ export function MythikRenderer({ spec, config, instance, autoDeviceContext = tru
     return () => { formEngine?.destroy(); };
   }, [formEngine]);
 
+  const revealRuntime = React.useMemo(() => createReactNativeRevealRuntime(reveal), [reveal]);
+
   // Action dispatcher with security guards
   const dispatcher = React.useMemo(() => {
     return createActionDispatcher({
@@ -376,8 +384,9 @@ export function MythikRenderer({ spec, config, instance, autoDeviceContext = tru
       rateLimiter: svc.security?.rateLimiter,
       formEngine,
       fetcher,
+      middleware: revealRuntime ? [revealRuntime.middleware] : undefined,
     });
-  }, [svc, formEngine, fetcher]);
+  }, [svc, formEngine, fetcher, revealRuntime]);
 
   // Transaction engine
   const txEngine = React.useMemo(() => {
@@ -385,8 +394,18 @@ export function MythikRenderer({ spec, config, instance, autoDeviceContext = tru
       store: svc.store,
       dispatcher,
       resolve: (expr: unknown) => svc.resolver.resolve(expr),
+      observer: revealRuntime ? {
+        onTransactionEvent(event) {
+          revealRuntime.recorder.record({
+            kind: 'transaction',
+            label: event.phase,
+            status: event.status,
+            details: { actionCount: event.actionCount, message: event.message },
+          });
+        },
+      } : undefined,
     });
-  }, [svc, dispatcher]);
+  }, [svc, dispatcher, revealRuntime]);
 
   // Dispatch function — handles actions, arrays, and transactions
   const dispatchAction = React.useCallback((binding: EventBinding) => {
@@ -425,7 +444,7 @@ export function MythikRenderer({ spec, config, instance, autoDeviceContext = tru
   // before deriveEngine.mount() writes initial derive values — otherwise the
   // first-paint synchronous writes would land before any listener exists.
   const changedPathsRef = React.useRef<Set<string>>(new Set());
-  const [, setTick] = React.useState(0);
+  const [renderTick, setTick] = React.useState(0);
   React.useEffect(() => {
     let frameId: number | null = null;
     const unsubscribe = svc.store.subscribe((_state: Record<string, unknown>, changedPath: string) => {
@@ -451,9 +470,21 @@ export function MythikRenderer({ spec, config, instance, autoDeviceContext = tru
       dispatcher,
       protectionRegistry: svc.protectionRegistry,
       fetcher,
+      reveal: revealRuntime ? {
+        dataSources: {
+          onDataSourceEvent(event) {
+            revealRuntime.recorder.record({
+              kind: 'dataSource',
+              label: event.id,
+              status: event.status === 'http-error' ? 'error' : event.status,
+              details: { target: event.target, method: event.method, statusCode: event.statusCode, message: event.message },
+            });
+          },
+        },
+      } : undefined,
     });
     return () => runtime.unmount();
-  }, [spec, dispatcher, svc, fetcher]);
+  }, [spec, dispatcher, svc, fetcher, revealRuntime]);
 
   // Execute initial actions on mount
   React.useEffect(() => {
@@ -520,12 +551,31 @@ export function MythikRenderer({ spec, config, instance, autoDeviceContext = tru
     if (errorKey === prevErrorKeyRef.current) return;
     prevErrorKeyRef.current = errorKey;
     if (errors.length > 0) {
+      revealRuntime?.recordRenderErrors(errors);
       svc.store.set('/ui/renderErrors', errors);
     } else {
       const existing = svc.store.get('/ui/renderErrors');
       if (existing) svc.store.set('/ui/renderErrors', undefined);
     }
   });
+
+  const revealLatestRef = React.useRef<{ spec: Spec; tree: RenderNode; svc: MythikInstance; screenId?: string } | null>(null);
+  revealLatestRef.current = { spec, tree, svc, screenId };
+
+  React.useEffect(() => {
+    if (!revealRuntime) return;
+    const latest = revealLatestRef.current;
+    if (latest) {
+      revealRuntime.startBridge(latest);
+      if (revealRuntime.emitContextOnRender) {
+        revealRuntime.buildContext(latest);
+      }
+    }
+  }, [revealRuntime, spec.root, screenId, renderTick]);
+
+  React.useEffect(() => {
+    return () => revealRuntime?.stopBridge();
+  }, [revealRuntime]);
 
   const rendered = renderNode(tree, svc, dispatchAction, 0, skeletonMode, spec);
 

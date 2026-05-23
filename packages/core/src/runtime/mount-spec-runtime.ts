@@ -1,5 +1,5 @@
 import { createDeriveEngine, type DeriveEngine } from '../derive/evaluator.js';
-import { createDataSourcesEngine, type DataSourcesEngine } from '../data/data-sources.js';
+import { createDataSourcesEngine, type DataSourcesEngine, type DataSourcesObserver } from '../data/data-sources.js';
 import { createEditorSessionEngine } from '../editor-session/engine.js';
 import type { EditorSessionEngine } from '../editor-session/types.js';
 import type { Spec } from '../types.js';
@@ -52,6 +52,11 @@ export interface MountSpecRuntimeDeps {
   /** Override fetch for testing. Defaults to engine's globalThis.fetch fallback. */
   fetcher?: (url: string, options?: RequestInit) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }>;
   urlGuard?: UrlGuard;
+  reveal?: RevealRuntimeHooks;
+}
+
+export interface RevealRuntimeHooks {
+  dataSources?: DataSourcesObserver;
 }
 
 export interface SpecRuntime {
@@ -110,6 +115,7 @@ export function mountSpecRuntime(spec: Spec, deps: MountSpecRuntimeDeps): SpecRu
       resolver,
       dataSources: spec.dataSources,
       fetcher,
+      observer: deps.reveal?.dataSources,
     });
     // Register refreshDataSource action with the per-renderer dispatcher
     // (silent overwrite via Map.set — safe across re-mounts within same renderer).

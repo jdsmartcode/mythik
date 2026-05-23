@@ -3,6 +3,7 @@ import type { AppEngine } from 'mythik';
 import type { MythikInstance } from 'mythik';
 import type { SpecStore } from 'mythik';
 import type { SpecRuntime } from 'mythik';
+import type { ReactRevealConfig } from './reveal/types.js';
 
 export interface AppContextValue {
   appEngine: AppEngine;
@@ -10,6 +11,7 @@ export interface AppContextValue {
   specStore: SpecStore;
   fetcher?: (url: string, options?: RequestInit) => Promise<Response>;
   onSpecRuntimeMount?: (runtime: SpecRuntime | null) => void;
+  reveal?: ReactRevealConfig;
 }
 
 export const AppContext = React.createContext<AppContextValue | null>(null);

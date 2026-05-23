@@ -1,9 +1,9 @@
 # mythik-cli
 
-The CLI surface for Mythik, the AI-first JSON-native app framework.
-The `mythik` command and its programmatic sibling (`mythik-cli/api`)
-are how an AI agent — or a human — reads, validates, patches,
-versions, and promotes Mythik specs.
+The command-line and programmatic surface for operating Mythik
+contracts. `mythik` and `mythik-cli/api` are how an AI agent — or a
+human — reads structure, applies validated patches, moves environment
+pointers, queries history, and asks a running app for **Reveal** context.
 
 > See [the framework README on GitHub](https://github.com/mldixdev/mythik#readme)
 > for the full Mythik architecture and design philosophy. This file
@@ -36,41 +36,77 @@ npx mythik --help
 
 ## The canonical workflow
 
-The Mythik loop is four steps, all served by this package:
+The Mythik loop is not pull/edit/push. A fresh agent first loads the
+project operating context, then reads only the contract structure it
+needs, writes a small versioned patch, validates it, and verifies the
+result.
 
-```
-       ┌──────────────────────────────────────────────────┐
-       │                                                  │
-       ▼                                                  │
-   manifest  ──▶  elements  ──▶  patch  ──▶  observe
-   (read           (read just     (RFC 6902      (the
-    structure)      what you       diff;           next
-                    need)          atomic          manifest)
-                                   validation
-                                   on push)
+```text
+agent context
+     |
+     v
+manifest -> elements -> patch --from-file --author -> validate -> verify
+   ^                         |                         |
+   |                         v                         v
+   |              structured diagnostics        manifest / elements
+   |                                             history / Reveal
+   +---------------------- refine and retry ----------------------+
 ```
 
-Each step is one command:
+The usual command path:
 
 ```bash
-# 1. Read structure
+# 0. Load project-local Mythik instructions and active store context
+$ npx mythik agent context --app task-app --include-screens --out .mythik/agent/context.md
+
+# 1. Read structure without dumping the whole spec
 $ npx mythik manifest task-manager
 
 # 2. Read just the elements you need (use --toon for token-efficient output)
 $ npx mythik elements task-manager task-row,new-task-form --json
 
-# 3. Apply a patch (validates atomically; rejected if it breaks the contract)
+# 3. Apply a small patch (validates atomically; rejected if it breaks the contract)
 $ npx mythik patch task-manager --from-file add-due-date.json --author claude
-✓ Patch applied. v3 → v4. 4 elements modified.
+OK Patch applied. v3 -> v4. 4 elements modified.
 
-# 4. Observe — read the new structure
+# 4. Validate the stored contract
+$ npx mythik validate task-manager
+
+# 5. Verify structurally or with live runtime context
 $ npx mythik manifest task-manager
+$ npx mythik reveal screen task-manager --app task-app --json
 ```
 
 When `patch` fails (the candidate breaks the contract), the gate
 returns structured diagnostics: rule IDs, paths, suggestion text. The
 agent reads the error, refines the patch, and retries. No half-baked
-write ever lands.
+write ever lands. When the patch passes, verification can be structural
+(`manifest`, `elements`, `history`) or live through **Reveal** when a
+running app is available.
+
+## Agent Context
+
+```bash
+npx mythik agent init all
+npx mythik agent context --app app-demo --include-screens --out .mythik/agent/context.md
+```
+
+`agent init codex` creates or updates `AGENTS.md`; `agent init claude`
+creates or updates `CLAUDE.md`; `agent init all` updates both. Existing
+agent files are preserved outside the Mythik-managed block delimited by
+`<!-- mythik-agent-protocol:start -->` and
+`<!-- mythik-agent-protocol:end -->`.
+
+The adapters point agents to shared files under `.mythik/agent/`
+(`context.md`, `protocol.md`, `commands.md`, `reveal.md`, and
+`safety.md`). Agents should read those files before editing specs. The
+generated protocol keeps existing specs on
+`manifest -> elements -> patch --from-file --author -> validate -> verify`,
+names the active Mythik store as the source of truth, and keeps local
+drafts from becoming a false source of truth. `push` is for new specs
+or intentional full replacement; existing specs require explicit
+`--replace`, and persisted writes require `--author <name>` or an
+intentional `--allow-unversioned`.
 
 ## Moving across environments
 
@@ -111,6 +147,51 @@ $ npx mythik contract --app app-demo --api api-demo
 All three run the same validators that `patch` and `promote` enforce
 atomically — useful when constructing complex multi-step changes
 locally before committing to a push.
+
+## Mythik Reveal: runtime context for agents
+
+`mythik reveal` lets the running app explain itself to the AI. It is
+not another linter. Lint and validate inspect specs before they run;
+**Reveal** asks the live app what it mounted, what state it has, which
+actions fired, which render errors occurred, and which element props
+resolved at runtime.
+
+Start a local token-protected bridge:
+
+```bash
+npx mythik reveal start --port 17373
+```
+
+The command prints:
+
+```text
+MYTHIK_REVEAL_URL=http://127.0.0.1:17373
+MYTHIK_REVEAL_TOKEN=<generated-token>
+```
+
+Pass those values to the `reveal` config on `MythikApp` or
+`MythikRenderer` in development. Then inspect:
+
+```bash
+npx mythik reveal apps --json
+npx mythik reveal context --app my-app
+npx mythik reveal current --app my-app
+npx mythik reveal screen dashboard --app my-app
+npx mythik reveal element save-button --app my-app
+```
+
+Agents should use **Reveal** before guessing about runtime behavior. If a
+button does not fire, a screen renders an unexpected branch, or a data
+source fails silently, **Reveal** returns the state, diagnostics, and event
+trail needed for the next patch.
+
+Security rules:
+
+- Run the bridge locally in development only.
+- Never commit `MYTHIK_REVEAL_TOKEN`.
+- Prefer narrow `includeStatePaths`.
+- Redact `/auth`, `/secrets`, tokens, passwords, API keys, and session
+  values before exposing context to an agent.
 
 ## Store backends
 
@@ -173,17 +254,18 @@ When a script, IDE integration, or AI agent should avoid shell
 quoting, use `mythik-cli/api`:
 
 ```ts
-import { runPatch, runValidate, runPromote } from 'mythik-cli/api';
+import { readFile } from 'node:fs/promises';
+import { parsePatchInput, runPatch } from 'mythik-cli/api';
 
-const result = await runPatch({
-  screen: 'task-manager',
-  fromFile: 'add-due-date.json',
+const patches = parsePatchInput(await readFile('add-due-date.json', 'utf8'));
+const result = await runPatch('task-manager', patches, {
+  store,
   author: 'claude',
   json: true,
 });
 
-if (!result.ok) {
-  console.error(result.diagnostics);
+if (result.exitCode !== 0) {
+  console.error(result.output);
 }
 ```
 

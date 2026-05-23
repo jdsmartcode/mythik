@@ -3,13 +3,16 @@ import { getDocumentHandler, PRIMITIVE_PROP_SCHEMAS } from 'mythik';
 import { formatSuccess, formatError, formatJson, formatWarning, colorizeManifest, formatSuggestedFixes } from '../output.js';
 import { autoparse } from '../toon.js';
 import type { CommandResult } from './manifest.js';
+import { PROTOCOL_CODES, protocolError, protocolMetadata, validateResolvedWriteProtocol, validateWriteProtocol } from './protocol.js';
 
 export interface PushOptions {
   store: SpecStore;
   json: boolean;
   force: boolean;
+  replace?: boolean;
   author?: string;
   description?: string;
+  allowUnversioned?: boolean;
 }
 
 export interface PushResult {
@@ -55,6 +58,33 @@ export async function runPush(screenId: string, input: string, options: PushOpti
   let manifest = '';
   try { manifest = handler.generateManifest(doc); } catch { /* best effort */ }
   const hasErrors = !validation.valid;
+  const writeProtocolError = validateWriteProtocol(
+    options,
+    options.json,
+    `mythik push ${screenId} --from-file <spec-file> --author <agent-name>`,
+  );
+  if (writeProtocolError) return writeProtocolError;
+
+  const isVersioned = 'saveVersion' in options.store && typeof (options.store as VersionedSpecStore).saveVersion === 'function';
+  const versionProtocolError = validateResolvedWriteProtocol(options, options.json, isVersioned);
+  if (versionProtocolError) return versionProtocolError;
+
+  if (exists && options.replace !== true) {
+    return protocolError(
+      PROTOCOL_CODES.PUSH_REPLACE_REQUIRED,
+      `Spec "${screenId}" already exists`,
+      options.json,
+      [
+        'For normal edits use:',
+        `  mythik manifest ${screenId}`,
+        `  mythik elements ${screenId} <target-ids>`,
+        `  mythik patch ${screenId} --from-file patch.json --author <agent-name>`,
+        '',
+        'If you intentionally want full replacement:',
+        `  mythik push ${screenId} --from-file <spec-file> --replace --author <agent-name>`,
+      ].join('\n'),
+    );
+  }
 
   // Existing + invalid + no force → reject
   if (hasErrors && exists && !options.force) {
@@ -77,7 +107,6 @@ export async function runPush(screenId: string, input: string, options: PushOpti
   }
 
   // Save — use versioned save if store supports it and author is provided
-  const isVersioned = 'saveVersion' in options.store && typeof (options.store as VersionedSpecStore).saveVersion === 'function';
   if (isVersioned && options.author) {
     await (options.store as VersionedSpecStore).saveVersion(screenId, doc, {
       author: options.author,
@@ -89,8 +118,9 @@ export async function runPush(screenId: string, input: string, options: PushOpti
   }
   const created = !exists;
 
-  const result: PushResult = {
+  const result: PushResult & ReturnType<typeof protocolMetadata> = {
     success: true, manifest, elementCount, created,
+    ...protocolMetadata('push', options, isVersioned && Boolean(options.author)),
     ...(hasErrors ? { errors: validation.errors } : {}),
     ...(validation.warnings?.length ? { warnings: validation.warnings } : {}),
   };

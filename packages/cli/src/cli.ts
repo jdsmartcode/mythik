@@ -22,8 +22,10 @@ import { runPromoteCommand } from './commands/promote.js';
 import { runTokensResolve } from './commands/tokens.js';
 import { runLintCommand } from './commands/lint.js';
 import { runDocsCommand } from './commands/docs.js';
+import { runRevealCommand } from './commands/reveal.js';
 import { resolveInput } from './input-resolver.js';
 import { runPushBulk } from './commands/push-bulk.js';
+import { runAgentContextCommand, runAgentInitCommand } from './commands/agent.js';
 
 const program = new Command();
 const STORE_HELP = 'Store type (supabase, sqlserver, postgres, mysql, sqlite, file, memory)';
@@ -31,7 +33,7 @@ const STORE_HELP = 'Store type (supabase, sqlserver, postgres, mysql, sqlite, fi
 program
   .name('mythik')
   .description('Mythik CLI — manage specs via SpecEngine')
-  .version('0.1.5');
+  .version('0.2.0');
 
 program
   .command('manifest <screen>')
@@ -99,6 +101,7 @@ program
   .option('--author <name>', 'Author name for version history')
   .option('--description <text>', 'Description for version history')
   .option('--from-file <path>', 'Read patches from file (use "-" for stdin)')
+  .option('--allow-unversioned', 'Allow persisted write without version history', false)
   .option('--store <type>', STORE_HELP)
   .option('--table <name>', 'Table name override (e.g., api_specs)')
   .option('--url <url>', 'Supabase URL')
@@ -114,13 +117,9 @@ program
     try {
       const config = loadConfig({ flags: opts });
       let store: import('mythik').SpecStore;
-      if (opts.author) {
-        try {
-          const { store: vStore } = resolveVersionedStore(config);
-          store = vStore;
-        } catch {
-          store = resolveStore(config);
-        }
+      if (opts.author && opts.allowUnversioned !== true) {
+        const { store: vStore } = resolveVersionedStore(config);
+        store = vStore;
       } else {
         store = resolveStore(config);
       }
@@ -133,7 +132,14 @@ program
       });
 
       const patches = parsePatchInput(input);
-      const result = await runPatch(screen, patches, { store, json: opts.json, toon: opts.toon, author: opts.author, description: opts.description });
+      const result = await runPatch(screen, patches, {
+        store,
+        json: opts.json,
+        toon: opts.toon,
+        author: opts.author,
+        description: opts.description,
+        allowUnversioned: opts.allowUnversioned === true,
+      });
       process.stdout.write(result.output + '\n');
       process.exit(result.exitCode);
     } catch (err) {
@@ -239,10 +245,12 @@ program
   .description('Create or replace screen spec(s) from stdin, --from-file, or --from-dir')
   .option('--json', 'Output as JSON', false)
   .option('--force', 'Overwrite existing screen even with validation errors', false)
+  .option('--replace', 'Replace an existing spec intentionally', false)
   .option('--author <name>', 'Author name for version history')
   .option('--description <text>', 'Description for version history')
   .option('--from-file <path>', 'Read spec from file (use "-" for stdin)')
   .option('--from-dir <folder>', 'Push every *.json file in <folder> (filename stem = spec id)')
+  .option('--allow-unversioned', 'Allow persisted write without version history', false)
   .option('--store <type>', STORE_HELP)
   .option('--table <name>', 'Table name override (e.g., api_specs)')
   .option('--url <url>', 'Supabase URL')
@@ -257,15 +265,10 @@ program
   .action(async (screen: string | undefined, opts) => {
     try {
       const config = loadConfig({ flags: opts });
-      // Use versioned store when --author is provided, fall back to regular store
       let store: import('mythik').SpecStore;
-      if (opts.author) {
-        try {
-          const { store: vStore } = resolveVersionedStore(config);
-          store = vStore;
-        } catch {
-          store = resolveStore(config);
-        }
+      if (opts.author && opts.allowUnversioned !== true) {
+        const { store: vStore } = resolveVersionedStore(config);
+        store = vStore;
       } else {
         store = resolveStore(config);
       }
@@ -281,7 +284,13 @@ program
           process.exit(1);
         }
         const bulkResult = await runPushBulk(opts.fromDir, {
-          store, json: opts.json, force: opts.force, author: opts.author, description: opts.description,
+          store,
+          json: opts.json,
+          force: opts.force,
+          replace: opts.replace === true,
+          author: opts.author,
+          description: opts.description,
+          allowUnversioned: opts.allowUnversioned === true,
         });
         process.stdout.write(bulkResult.output + '\n');
         process.exit(bulkResult.exitCode);
@@ -299,7 +308,15 @@ program
         stdinIsTTY: process.stdin.isTTY === true,
       });
 
-      const result = await runPush(screen, input, { store, json: opts.json, force: opts.force, author: opts.author, description: opts.description });
+      const result = await runPush(screen, input, {
+        store,
+        json: opts.json,
+        force: opts.force,
+        replace: opts.replace === true,
+        author: opts.author,
+        description: opts.description,
+        allowUnversioned: opts.allowUnversioned === true,
+      });
       process.stdout.write(result.output + '\n');
       process.exit(result.exitCode);
     } catch (err) {
@@ -630,6 +647,191 @@ program
     });
     process.stdout.write(result.output + '\n');
     process.exit(result.exitCode);
+  });
+
+const reveal = program
+  .command('reveal')
+  .description('Inspect live Mythik runtime context through a local Reveal Bridge');
+
+reveal.command('start')
+  .description('Start the local Reveal Bridge')
+  .option('--port <port>', 'Bridge port', (value) => Number(value))
+  .option('--token <token>', 'Bridge token')
+  .action(async (opts) => {
+    try {
+      await runRevealCommand({ action: 'start', port: opts.port, token: opts.token });
+    } catch (err) {
+      console.error((err as Error).message);
+      process.exit(1);
+    }
+  });
+
+reveal.command('stop')
+  .description('Stop the local Reveal Bridge recorded in the session file')
+  .action(async () => {
+    try {
+      const result = await runRevealCommand({ action: 'stop' });
+      process.stdout.write(result.output + '\n');
+      process.exitCode = result.exitCode;
+    } catch (err) {
+      console.error((err as Error).message);
+      process.exitCode = 1;
+    }
+  });
+
+reveal.command('apps')
+  .description('List apps connected to the Reveal Bridge')
+  .option('--bridge-url <url>')
+  .option('--token <token>')
+  .option('--json', 'Output JSON', false)
+  .action(async (opts) => {
+    try {
+      const result = await runRevealCommand({ action: 'apps', bridgeUrl: opts.bridgeUrl, token: opts.token, json: opts.json });
+      process.stdout.write(result.output + '\n');
+      process.exitCode = result.exitCode;
+    } catch (err) {
+      console.error((err as Error).message);
+      process.exitCode = 1;
+    }
+  });
+
+reveal.command('current')
+  .description('Request context for the current screen from a connected app')
+  .option('--bridge-url <url>')
+  .option('--token <token>')
+  .option('--app <app>', 'App name or session id')
+  .option('--session-id <sessionId>')
+  .action(async (opts) => {
+    try {
+      const result = await runRevealCommand({ action: 'current', bridgeUrl: opts.bridgeUrl, token: opts.token, app: opts.app, sessionId: opts.sessionId, json: true });
+      process.stdout.write(result.output + '\n');
+      process.exitCode = result.exitCode;
+    } catch (err) {
+      console.error((err as Error).message);
+      process.exitCode = 1;
+    }
+  });
+
+reveal.command('context')
+  .description('Request full Reveal context from a connected app')
+  .option('--bridge-url <url>')
+  .option('--token <token>')
+  .option('--app <app>', 'App name or session id')
+  .option('--session-id <sessionId>')
+  .action(async (opts) => {
+    try {
+      const result = await runRevealCommand({ action: 'context', bridgeUrl: opts.bridgeUrl, token: opts.token, app: opts.app, sessionId: opts.sessionId, json: true });
+      process.stdout.write(result.output + '\n');
+      process.exitCode = result.exitCode;
+    } catch (err) {
+      console.error((err as Error).message);
+      process.exitCode = 1;
+    }
+  });
+
+reveal.command('screen <screenId>')
+  .description('Request Reveal context scoped to one screen')
+  .option('--bridge-url <url>')
+  .option('--token <token>')
+  .option('--app <app>', 'App name or session id')
+  .option('--session-id <sessionId>')
+  .action(async (screenId: string, opts) => {
+    try {
+      const result = await runRevealCommand({ action: 'screen', screenId, bridgeUrl: opts.bridgeUrl, token: opts.token, app: opts.app, sessionId: opts.sessionId });
+      process.stdout.write(result.output + '\n');
+      process.exitCode = result.exitCode;
+    } catch (err) {
+      console.error((err as Error).message);
+      process.exitCode = 1;
+    }
+  });
+
+reveal.command('element <elementId>')
+  .description('Request Reveal context scoped to one element')
+  .option('--screen-id <screenId>')
+  .option('--bridge-url <url>')
+  .option('--token <token>')
+  .option('--app <app>', 'App name or session id')
+  .option('--session-id <sessionId>')
+  .action(async (elementId: string, opts) => {
+    try {
+      const result = await runRevealCommand({ action: 'element', elementId, screenId: opts.screenId, bridgeUrl: opts.bridgeUrl, token: opts.token, app: opts.app, sessionId: opts.sessionId });
+      process.stdout.write(result.output + '\n');
+      process.exitCode = result.exitCode;
+    } catch (err) {
+      console.error((err as Error).message);
+      process.exitCode = 1;
+    }
+  });
+
+const agent = program
+  .command('agent')
+  .description('Generate and install Mythik AI agent context');
+
+agent.command('context')
+  .description('Generate Mythik Agent Context')
+  .option('--spec <id>', 'Stored screen/app/api spec id')
+  .option('--app <id>', 'Stored AppSpec id')
+  .option('--api <ids>', 'Comma-separated ApiSpec ids')
+  .option('--from-file <path>', 'Read a local screen/app/api document')
+  .option('--include-screens', 'Include AppSpec referenced screen specs', false)
+  .option('--target <target>', 'codex, claude, or generic', 'generic')
+  .option('--json', 'Output JSON', false)
+  .option('--out <file>', 'Write output to file')
+  .option('--store <type>', STORE_HELP)
+  .option('--table <name>', 'Table name override')
+  .option('--url <url>', 'Store URL')
+  .option('--key <key>', 'Supabase API key')
+  .option('--server <host>', 'SQL Server host')
+  .option('--database <name>', 'SQL database name')
+  .option('--user <user>', 'SQL database user')
+  .option('--password <password>', 'SQL database password')
+  .option('--port <port>', 'SQL database port')
+  .option('--dir <dir>', 'File store directory')
+  .option('--filename <file>', 'SQLite database file')
+  .action(async (opts) => {
+    try {
+      const store = opts.fromFile ? undefined : resolveStore(loadConfig({ flags: opts }));
+      const result = await runAgentContextCommand({
+        store,
+        spec: opts.spec,
+        app: opts.app,
+        api: opts.api ? String(opts.api).split(',').map((id) => id.trim()).filter(Boolean) : undefined,
+        fromFile: opts.fromFile,
+        includeScreens: opts.includeScreens === true,
+        target: opts.target,
+        format: opts.json === true ? 'json' : 'markdown',
+        out: opts.out,
+      });
+      process.stdout.write(result.output + '\n');
+      process.exit(result.exitCode);
+    } catch (err) {
+      console.error((err as Error).message);
+      process.exit(1);
+    }
+  });
+
+agent.command('init <target>')
+  .description('Install Mythik agent instructions for codex, claude, or all')
+  .option('--dry-run', 'Print planned files without writing', false)
+  .option('--json', 'Output JSON', false)
+  .action(async (target: string, opts) => {
+    try {
+      if (!['codex', 'claude', 'all'].includes(target)) {
+        throw new Error('agent init target must be codex, claude, or all');
+      }
+      const result = await runAgentInitCommand({
+        cwd: process.cwd(),
+        target: target as 'codex' | 'claude' | 'all',
+        dryRun: opts.dryRun === true,
+        json: opts.json === true,
+      });
+      process.stdout.write(result.output + '\n');
+      process.exit(result.exitCode);
+    } catch (err) {
+      console.error((err as Error).message);
+      process.exit(1);
+    }
   });
 
 program

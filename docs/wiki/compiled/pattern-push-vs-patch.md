@@ -13,14 +13,15 @@ issues.
 ## Push paradigm (file-first)
 
 - Specs live in git under `specs/*.json`.
-- Modify locally, then run `mythik push <id>`.
+- Modify locally, lint, then run `mythik push <id> --from-file spec.json --author <agent>`.
+- Existing persisted specs require explicit `--replace` for full replacement.
 - Diff-reviewable in CI through normal JSON file diffs.
 - Full-spec bandwidth cost per write.
 
 ## Patch paradigm (DB-first)
 
 - Specs live in the DB; local files are optional working snapshots.
-- Modify via `mythik patch <id> --from-file patch.json` for shell-safe
+- Modify via `mythik patch <id> --from-file patch.json --author <agent>` for shell-safe
   surgical writes.
 - Requires `mythik pull <id>` to refresh any local `specs/*.json` snapshot
   after a DB patch.

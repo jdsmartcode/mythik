@@ -755,12 +755,12 @@ The persistence layer has distinct paths used at different levels. Understanding
 - **`store.save(id, doc)`** - low-level persistence primitive. Accepts `doc: unknown`. No validation. Called by validated orchestration after checks succeed. **Never called from application code** - treat as `@internal`. Calling `store.save()` from your app bypasses validation and produces silently-broken specs.
 - **`store.saveVersion(id, doc, meta)`** - versioned write. Writes a row to `screen_versions` table and updates the current spec. Enables diff/rollback/promote/bisect.
 - **`SpecEngine.patch(id, patches)`** - validated orchestration. Applies RFC-6902 patches, runs DocumentHandler validation, short-circuits on error, and persists the patched document through `store.save`.
-- **CLI/API `mythik push` / `runPush`** - validates and handles `--author` / `author` by writing through `saveVersion` when the resolved store is versioned.
-- **CLI/API `mythik patch` / `runPatch`** - uses `SpecEngine.patch` for patch application + validation. Without `author`, it persists through the normal `store.save` path. With a versioned store + `author`, it captures the patched document and writes once through `saveVersion`, so lazy bootstrap preserves the pre-patch current spec as v1 and the patch becomes the next version. JSON/TOON success output includes `versioned: boolean` and `version?: number`.
+- **CLI/API `mythik push` / `runPush`** - validates and handles `--author` / `author` by writing through `saveVersion` when the resolved store is versioned. Existing specs require explicit `--replace` for full replacement.
+- **CLI/API `mythik patch` / `runPatch`** - uses `SpecEngine.patch` for patch application + validation. With a versioned store + `author`, it captures the patched document and writes once through `saveVersion`, so lazy bootstrap preserves the pre-patch current spec as v1 and the patch becomes the next version. JSON/TOON success output includes `versioned: boolean` and `version?: number`. Without `author`, persisted writes are rejected unless `allowUnversioned` / `--allow-unversioned` is explicit.
 
 **Consumer rule (to be enforced by Item I linter):** never call `store.save()` from application code. Use:
 
-- `mythik push <id>` / `mythik patch <id>` for interactive/shell work
+- `mythik push <id> --from-file spec.json --author <name>` / `mythik patch <id> --from-file patch.json --author <name>` for interactive/shell work
 - `runPush` / `runPatch` from `mythik-cli/api` for programmatic work (Item F exposes these as public exports)
 
 Implementation:
@@ -810,14 +810,14 @@ The framework supports two axes of workflow choice: **how you modify specs** (pu
 **Push paradigm:**
 
 - Specs live in git under `specs/*.json`
-- Modify locally, run `mythik push <id>`, CLI sends the full spec doc to the DB
+- Modify locally, run `mythik push <id> --from-file spec.json --author <name>`, CLI sends the full spec doc to the DB
 - Diff-reviewable in CI (normal git diff on the JSON file)
 - Full-spec bandwidth cost per write
 
 **Patch paradigm:**
 
 - Specs live in the DB; local files are optional (working copy)
-- Modify via `mythik patch <id> --from-file patch.json` for shell-safe surgical writes
+- Modify via `mythik patch <id> --from-file patch.json --author <name>` for shell-safe surgical writes
 - ~11x token efficiency vs full push (framework-internal measurement for typical single-element edits)
 - Requires `mythik pull <id>` to sync any local `specs/*.json` snapshot after a DB patch
 
@@ -840,8 +840,11 @@ The framework supports two axes of workflow choice: **how you modify specs** (pu
 **Git-backed history:**
 
 - Specs in repo, `git log` + `git blame` serve as audit trail
-- No `--author` flag needed on push/patch
-- CLI writes via `store.save` (unversioned path, see §5.4)
+- Persisted CLI writes must still be explicit: use `--author <name>`
+  whenever the resolved store supports versioning, or
+  `--allow-unversioned` only when the project intentionally uses a
+  non-versioned store
+- CLI writes via `store.save` only on the explicit unversioned path (see §5.4)
 - Best for: single-env apps, dev-loop iteration, specs-as-code
 
 **DB-versioned history:**

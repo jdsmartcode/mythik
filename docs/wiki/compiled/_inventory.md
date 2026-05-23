@@ -910,6 +910,10 @@ Generated from article frontmatter and Sources sections. `docs/consumer` is the 
 ## docs/consumer/ai-context.md
 
 - [[@action-apply-preset]] - `applyPreset` — apply curated DNA+Identity
+- [[@cli-reveal]] - `mythik reveal` - live runtime context
+- [[@cli-agent]] - `mythik agent` - project-local AI operating context
+- [[@concept-mythik-reveal]] - Mythik Reveal - live runtime context for AI agents
+- [[@concept-agent-context-protocol]] - Mythik Agent Context and Agent Protocol
 - [[@cli-existing-spec-edit-loop]] - Existing spec edit loop
 - [[@cli-overview]] - CLI overview - `mythik <command>`
 - [[@cli-patch]] - `mythik patch` - RFC 6902 patches
@@ -1694,6 +1698,10 @@ Generated from article frontmatter and Sources sections. `docs/consumer` is the 
 ## docs/consumer/reference-doc.md
 
 - [[@cli-existing-spec-edit-loop]] - Existing spec edit loop
+- [[@cli-reveal]] - `mythik reveal` - live runtime context
+- [[@cli-agent]] - `mythik agent` - project-local AI operating context
+- [[@concept-mythik-reveal]] - Mythik Reveal - live runtime context for AI agents
+- [[@concept-agent-context-protocol]] - Mythik Agent Context and Agent Protocol
 - [[@cli-overview]] - CLI overview - `mythik <command>`
 - [[@cli-patch]] - `mythik patch` - RFC 6902 patches
 - [[@cli-toon]] - `--toon` - token-efficient format

@@ -18,6 +18,11 @@ describe('mythik-cli/api surface', () => {
     expect(typeof api.runInitStore).toBe('function');
   });
 
+  it('exports agent command functions', () => {
+    expect(typeof api.runAgentContextCommand).toBe('function');
+    expect(typeof api.runAgentInitCommand).toBe('function');
+  });
+
   it('parsePatchInput parses valid input', () => {
     const result = api.parsePatchInput('[{"op":"replace","path":"/x","value":1}]');
     expect(result).toHaveLength(1);

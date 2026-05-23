@@ -39,3 +39,4 @@ export { useDeviceContext, writeDeviceContext } from './use-device-context.js';
 
 // Types
 export type { CssToNativeResult, NativeStyle, MotionAnimationProps, MotionTransitionConfig, MotionEasing, AnimatableValue } from './types.js';
+export type { ReactNativeRevealConfig } from './reveal/types.js';

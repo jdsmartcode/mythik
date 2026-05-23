@@ -8,6 +8,7 @@ import { AppContext } from './app-context.js';
 import { createNavigatorConfig } from './navigation/create-navigator.js';
 import { useDeviceContext } from './use-device-context.js';
 import type { Spec } from 'mythik';
+import type { ReactNativeRevealConfig } from './reveal/types.js';
 
 interface MythikAppProps {
   appSpec: AppSpec;
@@ -15,6 +16,7 @@ interface MythikAppProps {
   onPlugins?: (plugins: PluginLoader) => void;
   security?: { allowedDomains?: string[] };
   fetcher?: (url: string, options?: RequestInit) => Promise<Response>;
+  reveal?: ReactNativeRevealConfig;
 }
 
 /**
@@ -33,7 +35,7 @@ interface MythikAppProps {
  * the app re-renders the current screen. React Navigation integration with
  * native tab/drawer navigators is planned for V2.
  */
-export function MythikApp({ appSpec, specStore, onPlugins, security, fetcher }: MythikAppProps) {
+export function MythikApp({ appSpec, specStore, onPlugins, security, fetcher, reveal }: MythikAppProps) {
   // Create core instance
   const svc = React.useMemo(() => {
     const s = createMythik({
@@ -116,7 +118,8 @@ export function MythikApp({ appSpec, specStore, onPlugins, security, fetcher }: 
     svc,
     specStore,
     fetcher,
-  }), [appEngine, svc, specStore, fetcher]);
+    reveal,
+  }), [appEngine, svc, specStore, fetcher, reveal]);
 
   // Loading state
   if (!currentSpec) {
@@ -133,6 +136,8 @@ export function MythikApp({ appSpec, specStore, onPlugins, security, fetcher }: 
         spec={currentSpec}
         instance={svc}
         fetcher={fetcher}
+        reveal={reveal}
+        screenId={currentScreenId ?? undefined}
       />
     </AppContext.Provider>
   );

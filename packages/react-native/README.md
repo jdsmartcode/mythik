@@ -1,10 +1,9 @@
 # mythik-react-native
 
-The React Native and Expo rendering surface for Mythik, the AI-first
-JSON-native app framework. Turns validated JSON specs into native UI:
-embed a single spec via `MythikRenderer`, wire native screens through
-the app shell, and keep the same runtime contract used by the web
-renderer.
+The React Native and Expo rendering surface for Mythik contracts. Turn
+validated JSON from your store into native UI, embed a single spec via
+`MythikRenderer`, wire native screens through the app shell, and keep
+the same runtime contract used by the web renderer.
 
 > See [the framework README on GitHub](https://github.com/mldixdev/mythik#readme)
 > for the full Mythik architecture and design philosophy. This file
@@ -25,10 +24,11 @@ validated JSON contracts into native app screens.
 
 ## Install
 
-`mythik-react-native` is a public preview surface for Expo SDK 52, 53,
-and 54. In other words: Expo SDK 52, 53, and 54 are the tested SDK
-line. Expo SDK 55 support is pending React Native 0.82 / Reanimated
-4.2 alignment.
+`mythik-react-native` follows the same version line as the rest of
+Mythik, but remains a public preview while native primitive parity and
+smoke coverage continue to expand. Expo SDK 52, 53, and 54 are the
+tested SDK line. Expo SDK 55 support is pending React Native 0.82 /
+Reanimated 4.2 alignment.
 
 For Expo apps, install the native peer packages first so Expo chooses
 versions that match your SDK:
@@ -180,7 +180,7 @@ Specs should be edited through the same CLI loop used by web apps:
 ```bash
 mythik manifest <spec-id>
 mythik elements <spec-id> <element-id>
-mythik patch <spec-id> --from-file patch.json
+mythik patch <spec-id> --from-file patch.json --author <agent>
 mythik validate <spec-id>
 ```
 
@@ -192,6 +192,45 @@ For the CLI surface, see
 [`mythik-cli`](https://github.com/mldixdev/mythik/tree/main/packages/cli#readme).
 For the web renderer, see
 [`mythik-react`](https://github.com/mldixdev/mythik/tree/main/packages/react#readme).
+
+## Mythik Reveal in native apps
+
+React Native hosts also support the `reveal` prop. This is important
+for native debugging because screenshots and Metro logs rarely explain
+which spec branch, state path, or unsupported primitive caused the
+runtime behavior.
+
+```tsx
+const reveal = React.useMemo(() => ({
+  enabled: __DEV__,
+  appName: 'field-app',
+  bridgeUrl: 'http://127.0.0.1:17373',
+  token: process.env.EXPO_PUBLIC_MYTHIK_REVEAL_TOKEN,
+  environment: { id: 'android-emulator', source: 'host' as const },
+  includeStatePaths: ['/ui', '/form'],
+  redactStatePaths: ['/auth', '/secrets'],
+}), []);
+
+<MythikRenderer spec={spec} reveal={reveal} />;
+```
+
+For Android emulator smoke, map the bridge port to the emulator before
+loading the app:
+
+```bash
+adb reverse tcp:17373 tcp:17373
+npx mythik reveal start --port 17373
+npx mythik reveal context --app field-app
+```
+
+**Reveal** context includes `runtime.platform`, the native renderer kind,
+render errors, the explicit native support diagnostics, selected state
+paths, and action/dataSource events. Use it before assuming a native
+issue is a spec problem or a renderer problem.
+
+Keep **Reveal** development-only and redact sensitive paths. Native apps
+often carry auth/session state in memory; expose only what the agent
+needs.
 
 ## Related packages
 

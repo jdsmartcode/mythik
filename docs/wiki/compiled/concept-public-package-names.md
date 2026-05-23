@@ -14,6 +14,7 @@ Mythik publishes unscoped npm packages. Do not generate scoped package imports f
 | `mythik` | Browser-safe core runtime, state, expressions, validation, browser-safe stores |
 | `mythik/server` | Node-only stores, SQL drivers, and SQL DDL helpers exported from the core package subpath |
 | `mythik-react` | React host, renderer, and web primitives |
+| `mythik-react-native` | React Native and Expo renderer, public preview, with an explicit primitive support matrix |
 | `mythik-cli` | CLI package; installs the `mythik` binary |
 | `mythik-cli/api` | Programmatic CLI API: `runPush`, `runPatch`, `runLint`, and related types |
 | `mythik-server` | Express server runtime for ApiSpecs |
@@ -28,7 +29,10 @@ npm install mythik mythik-react
 npm install -D mythik-cli
 ```
 
-Add `mythik-server` only when building a Mythik-backed Node server. React Native work is a repository preview track, not part of the supported npm publish surface yet.
+Add `mythik-server` only when building a Mythik-backed Node server.
+For React Native and Expo, install `mythik mythik-react-native`; Expo
+apps should install native peer packages with `npx expo install ...`
+so Expo selects versions compatible with the app SDK.
 
 SQL adapters (`mssql`, `pg`, `mysql2`, `better-sqlite3`) are optional peer dependencies. Install only the selected database adapter:
 

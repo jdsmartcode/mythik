@@ -69,13 +69,13 @@ export function scanCodeFile(
             file: filePath,
             ruleId: 'code-store-save-bypass',
             severity: 'error',
-            message: `${receiver.text}.save() bypasses validation pipeline — use runPush from mythik-cli/api or 'mythik push --from-file'`,
+            message: `${receiver.text}.save() bypasses validation pipeline — use runPush from mythik-cli/api with author or 'mythik push --from-file ... --author <name>'`,
             location: { line: lineCol.line + 1, column: lineCol.character },
             suggestedFix: {
               type: 'code-snippet',
               before: `${receiver.text}.save(<id>, <doc>)`,
-              after: `await runPush({ store, screenId: <id>, doc: <doc> })`,
-              explanation: `Use runPush from mythik-cli/api for validated writes. Or: mythik push <id> --from-file <path>`,
+              after: `await runPush(<id>, JSON.stringify(<doc>), { store, json: true, force: false, author: '<name>' })`,
+              explanation: `Use runPush from mythik-cli/api with an author for validated writes. Or: mythik push <id> --from-file <path> --author <name>`,
             },
             docRef: 'reference-doc.md#rule-249',
           });

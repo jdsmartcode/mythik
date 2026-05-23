@@ -22,8 +22,10 @@ currentVersion(id): Promise<number>
 ## Activation
 
 `mythik push --author <name>` and `mythik patch --author <name>` activate
-versioning automatically. Without `--author`, commands work as before
-(no versioning).
+versioning automatically when the resolved store supports
+`saveVersion`. Without `--author`, persisted writes are rejected unless
+`--allow-unversioned` is explicit. Existing full-spec replacement
+requires `--replace`.
 
 ## Snapshots + patch chain
 
@@ -59,6 +61,7 @@ See `concept-customize-versioned-store.md` for the recipe.
 - [[@concept-rollback]]
 - [[@concept-environment-store]]
 - [[@concept-customize-versioned-store]]
+- [[@concept-agent-context-protocol]]
 
 ## Sources (raw)
 

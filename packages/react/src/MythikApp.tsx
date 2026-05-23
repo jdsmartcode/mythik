@@ -15,6 +15,7 @@ import type { FetchInterceptor, ActionMiddleware, StorageAdapter, StorageAdapter
 import { registerReactPrimitives } from './primitives/index.js';
 import { MythikRenderer } from './MythikRenderer.js';
 import { AppContext } from './app-context.js';
+import type { ReactRevealConfig } from './reveal/types.js';
 
 interface AuthConfig {
   /** Auth provider instance (created during scaffolding). */
@@ -40,6 +41,8 @@ interface MythikAppProps {
   exportAdapters?: Record<string, ExportAdapter>;
   /** Fetch implementation used by runtime actions such as editorSave when auth framework fetch is not configured. */
   fetcher?: (url: string, options?: RequestInit) => Promise<Response>;
+  /** Opt-in local Reveal runtime context for AI-assisted diagnosis. */
+  reveal?: ReactRevealConfig;
 }
 
 interface PendingAppCleanup {
@@ -51,7 +54,7 @@ interface PendingAppCleanup {
 }
 
 /** Renders the login screen fullscreen (no app layout) while user is not authenticated */
-function LoginScreenLoader({ screenId, specStore, svc, fetcherFn, storage, storageConfig, exportAdapters }: {
+function LoginScreenLoader({ screenId, specStore, svc, fetcherFn, storage, storageConfig, exportAdapters, reveal }: {
   screenId: string;
   specStore: SpecStore;
   svc: MythikInstance;
@@ -59,6 +62,7 @@ function LoginScreenLoader({ screenId, specStore, svc, fetcherFn, storage, stora
   storage?: StorageAdapter;
   storageConfig?: StorageAdapterConfig;
   exportAdapters?: Record<string, ExportAdapter>;
+  reveal?: ReactRevealConfig;
 }) {
   const [spec, setSpec] = React.useState<Spec | null>(null);
 
@@ -78,7 +82,7 @@ function LoginScreenLoader({ screenId, specStore, svc, fetcherFn, storage, stora
     );
   }
 
-  return React.createElement(MythikRenderer, { spec, instance: svc, fetcher: fetcherFn, storage, storageConfig, exportAdapters });
+  return React.createElement(MythikRenderer, { spec, instance: svc, fetcher: fetcherFn, storage, storageConfig, exportAdapters, reveal, screenId });
 }
 
 /**
@@ -115,7 +119,7 @@ export function createAuthSpecStore(
   };
 }
 
-export function MythikApp({ appSpec, specStore, onPlugins, security, auth, storage, storageConfig, exportAdapters, fetcher }: MythikAppProps) {
+export function MythikApp({ appSpec, specStore, onPlugins, security, auth, storage, storageConfig, exportAdapters, fetcher, reveal }: MythikAppProps) {
   const { svc, appEngine, authEngine, fetcherFn, unsubAuth, unsubTokenRef } = React.useMemo(() => {
     // 1. Create MythikInstance with tokens/state from AppSpec
     const instance = createMythik({
@@ -460,8 +464,8 @@ export function MythikApp({ appSpec, specStore, onPlugins, security, auth, stora
 
   // Provide context and render layout
   const contextValue = React.useMemo(
-    () => ({ appEngine, svc, specStore, fetcher: fetcherFn, onSpecRuntimeMount }),
-    [appEngine, svc, specStore, fetcherFn, onSpecRuntimeMount],
+    () => ({ appEngine, svc, specStore, fetcher: fetcherFn, onSpecRuntimeMount, reveal }),
+    [appEngine, svc, specStore, fetcherFn, onSpecRuntimeMount, reveal],
   );
 
   // Show loading spinner while auth session is being restored
@@ -481,13 +485,22 @@ export function MythikApp({ appSpec, specStore, onPlugins, security, auth, stora
     return React.createElement(
       AppContext.Provider,
       { value: contextValue },
-      React.createElement(LoginScreenLoader, { screenId: loginScreenId, specStore, svc, fetcherFn, storage, storageConfig, exportAdapters }),
+      React.createElement(LoginScreenLoader, { screenId: loginScreenId, specStore, svc, fetcherFn, storage, storageConfig, exportAdapters, reveal }),
     );
   }
 
   return React.createElement(
     AppContext.Provider,
     { value: contextValue },
-    React.createElement(MythikRenderer, { spec: layoutSpec, instance: svc, fetcher: fetcherFn, storage, storageConfig, exportAdapters }),
+    React.createElement(MythikRenderer, {
+      spec: layoutSpec,
+      instance: svc,
+      fetcher: fetcherFn,
+      storage,
+      storageConfig,
+      exportAdapters,
+      reveal,
+      revealBridge: false,
+    }),
   );
 }

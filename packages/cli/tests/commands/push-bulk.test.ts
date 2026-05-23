@@ -36,7 +36,7 @@ describe('runPushBulk', () => {
     await writeFile(join(scratchDir, 'foo.json'), JSON.stringify(validSpec));
     await writeFile(join(scratchDir, 'bar.json'), JSON.stringify(validSpec));
     const store = new MemorySpecStore();
-    const result = await runPushBulk(scratchDir, { store, json: false, force: false });
+    const result = await runPushBulk(scratchDir, { store, json: false, force: false, allowUnversioned: true });
     expect(result.exitCode).toBe(0);
     expect(result.output).toContain('foo');
     expect(result.output).toContain('bar');
@@ -50,7 +50,7 @@ describe('runPushBulk', () => {
     await writeFile(join(scratchDir, 'baz.json'), JSON.stringify(validSpec));
     // Pre-seed bar so push rejects (existing + invalid + no-force)
     const store = new MemorySpecStore({ bar: validSpec });
-    const result = await runPushBulk(scratchDir, { store, json: false, force: false });
+    const result = await runPushBulk(scratchDir, { store, json: false, force: false, allowUnversioned: true });
     expect(result.exitCode).toBe(1);
     expect(result.output).toContain('foo');
     expect(result.output).toContain('bar');
@@ -67,7 +67,7 @@ describe('runPushBulk', () => {
     await writeFile(join(scratchDir, 'foo.json'), JSON.stringify(validSpec));
     await writeFile(join(scratchDir, 'bar.json'), JSON.stringify(validSpec));
     const store = new MemorySpecStore();
-    const result = await runPushBulk(scratchDir, { store, json: true, force: false });
+    const result = await runPushBulk(scratchDir, { store, json: true, force: false, allowUnversioned: true });
     const parsed = JSON.parse(result.output);
     expect(parsed.summary.total).toBe(2);
     expect(parsed.summary.saved).toBe(2);
@@ -75,6 +75,47 @@ describe('runPushBulk', () => {
     expect(parsed.results).toHaveLength(2);
     expect(parsed.results[0]).toHaveProperty('id');
     expect(parsed.results[0]).toHaveProperty('success');
+  });
+
+  it('forwards allowUnversioned to each spec', async () => {
+    await writeFile(join(scratchDir, 'foo.json'), JSON.stringify(validSpec));
+    const store = new MemorySpecStore();
+
+    const result = await runPushBulk(scratchDir, {
+      store,
+      json: true,
+      force: false,
+      allowUnversioned: true,
+    });
+
+    expect(result.exitCode).toBe(0);
+    const parsed = JSON.parse(result.output);
+    expect(parsed.results[0].success).toBe(true);
+  });
+
+  it('reports existing files as rejected on a second bulk import unless replace is explicit', async () => {
+    await writeFile(join(scratchDir, 'foo.json'), JSON.stringify(validSpec));
+    const store = new MemorySpecStore();
+
+    const first = await runPushBulk(scratchDir, {
+      store,
+      json: true,
+      force: false,
+      allowUnversioned: true,
+    });
+    expect(first.exitCode).toBe(0);
+
+    const second = await runPushBulk(scratchDir, {
+      store,
+      json: true,
+      force: false,
+      allowUnversioned: true,
+    });
+    const parsed = JSON.parse(second.output);
+
+    expect(second.exitCode).toBe(1);
+    expect(parsed.summary).toMatchObject({ saved: 0, rejected: 1 });
+    expect(parsed.results[0].errors[0].message).toContain('MYTHIK_AGENT_PUSH_REPLACE_REQUIRED');
   });
 
   it('errors on empty directory', async () => {
@@ -94,7 +135,7 @@ describe('runPushBulk', () => {
   it('overwrites existing specs with --force', async () => {
     await writeFile(join(scratchDir, 'foo.json'), JSON.stringify(invalidSpec));
     const store = new MemorySpecStore({ foo: validSpec });
-    const result = await runPushBulk(scratchDir, { store, json: false, force: true });
+    const result = await runPushBulk(scratchDir, { store, json: false, force: true, replace: true, allowUnversioned: true });
     expect(result.exitCode).toBe(0);
     expect(result.output).toContain('1 saved');
   });
@@ -102,7 +143,7 @@ describe('runPushBulk', () => {
   it('uses filename stem as id (ignores subdirectories)', async () => {
     await writeFile(join(scratchDir, 'screen-foo.json'), JSON.stringify(validSpec));
     const store = new MemorySpecStore();
-    await runPushBulk(scratchDir, { store, json: false, force: false });
+    await runPushBulk(scratchDir, { store, json: false, force: false, allowUnversioned: true });
     expect(await store.list()).toContain('screen-foo');
   });
 
@@ -111,7 +152,7 @@ describe('runPushBulk', () => {
     await writeFile(join(scratchDir, 'README.md'), '# not a spec');
     await writeFile(join(scratchDir, 'config.yaml'), 'foo: bar');
     const store = new MemorySpecStore();
-    const result = await runPushBulk(scratchDir, { store, json: false, force: false });
+    const result = await runPushBulk(scratchDir, { store, json: false, force: false, allowUnversioned: true });
     expect(result.exitCode).toBe(0);
     expect(await store.list()).toEqual(['foo']);
   });

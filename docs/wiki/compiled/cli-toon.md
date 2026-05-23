@@ -14,7 +14,7 @@ TOON is a token-efficient format. Patch input autodetects JSON vs TOON;
 
 ```bash
 mythik elements task-manager btn,nav --toon
-mythik patch task-manager --from-file patch.toon --toon
+mythik patch task-manager --from-file patch.toon --toon --author <agent>
 ```
 
 ## TOON input autodetect
@@ -25,13 +25,13 @@ mythik patch task-manager --from-file patch.toon --toon
 JSON input:
 
 ```bash
-mythik patch task-manager --from-file patch.json
+mythik patch task-manager --from-file patch.json --author <agent>
 ```
 
 TOON input:
 
 ```bash
-mythik patch task-manager --from-file patch.toon
+mythik patch task-manager --from-file patch.toon --author <agent>
 ```
 
 ## Related concepts

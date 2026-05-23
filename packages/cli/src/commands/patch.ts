@@ -3,6 +3,7 @@ import { createSpecEngine } from 'mythik';
 import { formatSuccess, formatError, formatJson, colorizeManifest, formatSuggestedFixes } from '../output.js';
 import { toToon, autoparse } from '../toon.js';
 import type { CommandResult } from './manifest.js';
+import { protocolMetadata, validateResolvedWriteProtocol, validateWriteProtocol } from './protocol.js';
 
 export interface PatchOptions {
   store: SpecStore;
@@ -10,6 +11,7 @@ export interface PatchOptions {
   toon?: boolean;
   author?: string;
   description?: string;
+  allowUnversioned?: boolean;
 }
 
 interface PatchVersionMeta {
@@ -33,7 +35,17 @@ export function parsePatchInput(input: string): JsonPatch[] {
 }
 
 export async function runPatch(screenId: string, patches: JsonPatch[], options: PatchOptions): Promise<CommandResult> {
+  const writeProtocolError = validateWriteProtocol(
+    options,
+    options.json,
+    `mythik patch ${screenId} --from-file patch.json --author <agent-name>`,
+  );
+  if (writeProtocolError) return writeProtocolError;
+
   const isVersioned = 'saveVersion' in options.store && typeof (options.store as VersionedSpecStore).saveVersion === 'function';
+  const versionProtocolError = validateResolvedWriteProtocol(options, options.json, isVersioned);
+  if (versionProtocolError) return versionProtocolError;
+
   const shouldSaveVersion = isVersioned && Boolean(options.author);
   let patchedDocument: unknown;
   const patchStore: SpecStore = shouldSaveVersion
@@ -63,7 +75,14 @@ export async function runPatch(screenId: string, patches: JsonPatch[], options: 
       versionMeta.version = version;
     }
 
-    const outputResult = result.success ? { ...result, ...versionMeta } : result;
+    const versioned = versionMeta.versioned === true;
+    const outputResult = result.success
+      ? {
+          ...result,
+          ...versionMeta,
+          ...protocolMetadata('patch', options, versioned),
+        }
+      : result;
 
     if (options.toon) {
       return { output: toToon(outputResult), exitCode: result.success ? 0 : 1 };

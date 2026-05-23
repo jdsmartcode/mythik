@@ -11,6 +11,8 @@ import { ToastContainer } from './primitives/toast-container.js';
 import { BackgroundStack } from './background/BackgroundStack.js';
 import { useDeviceContext } from './use-device-context.js';
 import { needsMotionWrapper, generateHoverCSS, hashId } from './css-hover.js';
+import { createReactRevealRuntime } from './reveal/runtime.js';
+import type { ReactRevealConfig } from './reveal/types.js';
 
 /**
  * Gate for LayerBackground root mount (plan 3 Task 20). The legacy
@@ -81,6 +83,12 @@ interface MythikRendererProps {
   emitElementIds?: boolean;
   /** Called when this renderer mounts/unmounts its per-spec runtime. */
   onSpecRuntimeMount?: (runtime: SpecRuntime | null) => void;
+  /** Opt-in runtime context bridge for local AI-assisted diagnosis. */
+  reveal?: ReactRevealConfig;
+  /** Whether this renderer owns the external Reveal Bridge session. Default: true. */
+  revealBridge?: boolean;
+  /** Screen id supplied by MythikApp screen outlet for Reveal patch targeting. */
+  screenId?: string;
 }
 
 function ErrorPlaceholder({ elementId, error, exposeErrors }: { elementId: string; error: string; exposeErrors: boolean }) {
@@ -805,7 +813,7 @@ function renderNode(
   );
 }
 
-export function MythikRenderer({ spec, config = {}, instance, autoDeviceContext = true, fetcher, storage, storageConfig, exportAdapters, autoSkeleton = true, emitElementIds = false, onSpecRuntimeMount }: MythikRendererProps) {
+export function MythikRenderer({ spec, config = {}, instance, autoDeviceContext = true, fetcher, storage, storageConfig, exportAdapters, autoSkeleton = true, emitElementIds = false, onSpecRuntimeMount, reveal, revealBridge = true, screenId }: MythikRendererProps) {
   const svc = React.useMemo(() => {
     if (instance) return instance;
     const s = createMythik(config);
@@ -834,6 +842,7 @@ export function MythikRenderer({ spec, config = {}, instance, autoDeviceContext 
 
   // File registry — holds File objects in refs, never in state (binary data stays out of store)
   const fileRegistryRef = React.useRef<Map<string, File[]>>(new Map());
+  const revealRuntime = React.useMemo(() => createReactRevealRuntime(reveal), [reveal]);
 
   // Create action dispatcher with security guards + plugin actions + form engine + framework fetch + storage
   const dispatcher = React.useMemo(() => {
@@ -848,9 +857,10 @@ export function MythikRenderer({ spec, config = {}, instance, autoDeviceContext 
       storage,
       storageConfig,
       exportAdapters,
+      middleware: revealRuntime ? [revealRuntime.middleware] : undefined,
     });
     return d;
-  }, [svc, formEngine, fetcher, storage, storageConfig, exportAdapters]);
+  }, [svc, formEngine, fetcher, storage, storageConfig, exportAdapters, revealRuntime]);
 
   // Create transaction engine for optimistic updates
   const txEngine = React.useMemo(() => {
@@ -858,8 +868,18 @@ export function MythikRenderer({ spec, config = {}, instance, autoDeviceContext 
       store: svc.store,
       dispatcher,
       resolve: (expr: unknown) => svc.resolver.resolve(expr),
+      observer: revealRuntime ? {
+        onTransactionEvent(event) {
+          revealRuntime.recorder.record({
+            kind: 'transaction',
+            label: event.phase,
+            status: event.status,
+            details: { actionCount: event.actionCount, message: event.message },
+          });
+        },
+      } : undefined,
     });
-  }, [svc, dispatcher]);
+  }, [svc, dispatcher, revealRuntime]);
 
   // Dispatch function — handles standard actions, arrays, and transactions
   const dispatchAction = React.useCallback((binding: EventBinding) => {
@@ -903,7 +923,7 @@ export function MythikRenderer({ spec, config = {}, instance, autoDeviceContext 
   // before deriveEngine.mount() writes initial derive values — otherwise the
   // first-paint synchronous writes would land before any listener exists.
   const changedPathsRef = React.useRef<Set<string>>(new Set());
-  const [, setTick] = React.useState(0);
+  const [renderTick, setTick] = React.useState(0);
   React.useEffect(() => {
     let frameId: number | null = null;
     const unsubscribe = svc.store.subscribe((_state: Record<string, unknown>, changedPath: string) => {
@@ -930,13 +950,25 @@ export function MythikRenderer({ spec, config = {}, instance, autoDeviceContext 
       protectionRegistry: svc.protectionRegistry,
       fetcher,
       urlGuard: svc.security?.urlGuard,
+      reveal: revealRuntime ? {
+        dataSources: {
+          onDataSourceEvent(event) {
+            revealRuntime.recorder.record({
+              kind: 'dataSource',
+              label: event.id,
+              status: event.status === 'http-error' ? 'error' : event.status,
+              details: { target: event.target, method: event.method, statusCode: event.statusCode, message: event.message },
+            });
+          },
+        },
+      } : undefined,
     });
     onSpecRuntimeMount?.(runtime);
     return () => {
       onSpecRuntimeMount?.(null);
       runtime.unmount();
     };
-  }, [spec, dispatcher, svc, fetcher, onSpecRuntimeMount]);
+  }, [spec, dispatcher, svc, fetcher, onSpecRuntimeMount, revealRuntime]);
 
   // Execute initial actions on mount (e.g., fetch data from Supabase)
   React.useEffect(() => {
@@ -1018,12 +1050,33 @@ export function MythikRenderer({ spec, config = {}, instance, autoDeviceContext 
     if (errorKey === prevErrorKeyRef.current) return; // Same errors — skip write to prevent loop
     prevErrorKeyRef.current = errorKey;
     if (errors.length > 0) {
+      revealRuntime?.recordRenderErrors(errors);
       svc.store.set(RESERVED_PATHS.RENDER_ERRORS, errors);
     } else {
       const existing = svc.store.get(RESERVED_PATHS.RENDER_ERRORS);
       if (existing) svc.store.set(RESERVED_PATHS.RENDER_ERRORS, undefined);
     }
   });
+
+  const revealLatestRef = React.useRef<{ spec: Spec; tree: RenderNode; svc: MythikInstance; screenId?: string } | null>(null);
+  revealLatestRef.current = { spec, tree, svc, screenId };
+
+  React.useEffect(() => {
+    if (!revealRuntime) return;
+    const latest = revealLatestRef.current;
+    if (latest) {
+      if (revealBridge) {
+        revealRuntime.startBridge(latest);
+      }
+      if (revealRuntime.emitContextOnRender) {
+        revealRuntime.buildContext(latest);
+      }
+    }
+  }, [revealRuntime, revealBridge, spec.root, screenId, renderTick]);
+
+  React.useEffect(() => {
+    return () => revealRuntime?.stopBridge();
+  }, [revealRuntime]);
 
   // Collect CSS rules for CSS-based hover/active/focus
   const cssCollector = React.useMemo(() => new Map<string, string>(), []);

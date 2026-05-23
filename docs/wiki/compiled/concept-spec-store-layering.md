@@ -18,14 +18,14 @@ Understanding the layering prevents bypassing validation.
 | `store.saveVersion(id, doc, meta)` | **NO** | Versioned write. Writes to `screen_versions` and updates the current spec. |
 | `SpecEngine.patch(id, patches)` | **YES** | Applies RFC-6902 patches, validates through the document handler, and persists the patched document through `store.save`. |
 | `mythik push` / `runPush` | **YES** | Validates and writes through `saveVersion` when a versioned store + author are used. |
-| `mythik patch` / `runPatch` | **YES** | Uses `SpecEngine.patch` for patch application + validation. Without author, persists through `store.save`; with a versioned store + author, captures the patched document and writes once through `saveVersion`. |
+| `mythik patch` / `runPatch` | **YES** | Uses `SpecEngine.patch` for patch application + validation. With a versioned store + author, captures the patched document and writes once through `saveVersion`. Without author, persisted writes are rejected unless `--allow-unversioned` is explicit. |
 
 ## Consumer rule
 
 **Never call `store.save()` from application code.** Use:
 
-- `mythik push <id>` / `mythik patch <id> --from-file patch.json` for shell work.
-- `runPush` / `runPatch` from `mythik-cli/api` for programmatic work.
+- `mythik push <id> --from-file spec.json --author <agent>` / `mythik patch <id> --from-file patch.json --author <agent>` for shell work.
+- `runPush` / `runPatch` from `mythik-cli/api` with `author` for programmatic work.
 
 See [[@antipattern-store-save-bypass]] and [[@cli-lint]].
 

@@ -55,14 +55,14 @@ describe('SQLite CLI lifecycle integration', () => {
       });
       store = resolveStore(config);
 
-      await expect(runPush('floor-editor', JSON.stringify(initialSpec), { store, json: false, force: false }))
+      await expect(runPush('floor-editor', JSON.stringify(initialSpec), { store, json: false, force: false, allowUnversioned: true }))
         .resolves.toMatchObject({ exitCode: 0 });
 
       await expect(
         runPatch(
           'floor-editor',
           [{ op: 'replace', path: '/elements/title/text', value: 'Published' }],
-          { store, json: false },
+          { store, json: false, allowUnversioned: true },
         ),
       ).resolves.toMatchObject({ exitCode: 0 });
 

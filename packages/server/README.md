@@ -188,7 +188,7 @@ to detect; in Mythik both `roleAccess` (frontend) and `policies`
 
 - [`mythik`](https://github.com/mldixdev/mythik/tree/main/packages/core#readme) — the runtime this server uses (dependency)
 - [`mythik-react`](https://github.com/mldixdev/mythik/tree/main/packages/react#readme) — the frontend consuming this API
-- [`mythik-cli`](https://github.com/mldixdev/mythik/tree/main/packages/cli#readme) — author and cross-validate ApiSpecs (the AI-first surface)
+- [`mythik-cli`](https://github.com/mldixdev/mythik/tree/main/packages/cli#readme) — author, validate, version, promote, and cross-check ApiSpecs through the **Agent Protocol** workflow
 - [`mythik-react-native`](https://github.com/mldixdev/mythik/tree/main/packages/react-native#readme) — render supported Mythik primitives in Expo and React Native
 
 ## Status

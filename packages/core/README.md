@@ -1,11 +1,10 @@
 # mythik
 
-The Mythik runtime — types, validation, expressions, actions, spec
-stores, and versioning. This is the foundation every Mythik consumer
-imports. It also ships the canonical AI documentation bundled inside
-the npm tarball — so the docs an agent reads always match the
-installed version of the framework, no external doc fetching, no
-version drift.
+The Mythik contract runtime: types, validation, expressions, actions,
+spec stores, versioning, editor sessions, and **Reveal** context contracts.
+This is the foundation every Mythik consumer imports. It also ships the
+canonical AI documentation bundled inside the npm tarball, so the docs
+an agent reads always match the installed version of the framework.
 
 > See [the framework README on GitHub](https://github.com/mldixdev/mythik#readme)
 > for the full Mythik architecture and design philosophy. This file
@@ -38,6 +37,7 @@ You install `mythik` whenever you're building anything Mythik-related:
 | You want to... | Install |
 |---|---|
 | Render specs as a React app | `mythik` + `mythik-react` |
+| Render specs in React Native or Expo | `mythik` + `mythik-react-native` |
 | Build a REST API from an ApiSpec | `mythik` + `mythik-server` |
 | Author or patch specs from the command line | `mythik` + `mythik-cli` (dev) |
 | Validate or query specs from a Node script | `mythik` alone |
@@ -72,6 +72,12 @@ You install `mythik` whenever you're building anything Mythik-related:
   Most consumers reach the app engine through `<MythikApp>` in
   `mythik-react`, but the runtime lives here and can be used directly
   for non-React shells or custom integrations.
+
+- **Mythik Reveal contracts** — typed runtime context, redaction,
+  truncation, event recorder, and protocol shapes used by the React,
+  React Native, and CLI **Reveal** integrations. **Reveal** lets a running app
+  expose its live contract, selected state, events, diagnostics, and
+  environment as structured context for AI agents.
 
 ## Browser-safe vs Node-only entries
 
@@ -188,7 +194,7 @@ node_modules/mythik/docs/
 │   ├── ai-context-custom-elements.md    # custom expressions/actions
 │   ├── reference-doc.md                 # full rule catalog
 │   └── WHERE-TO-LOOK.md                 # navigation guide
-├── wiki/compiled/                       # 327 atomic per-concept articles
+├── wiki/compiled/                       # atomic per-concept articles
 └── llms.txt                             # index for LLM tooling
 ```
 
@@ -205,10 +211,40 @@ $ npx mythik docs copy ./mythik-docs
 Point your AI agent at the printed path before asking it to author or
 modify specs.
 
+For runtime debugging, pair these docs with **Mythik Reveal**:
+
+```bash
+npx mythik reveal start
+npx mythik reveal apps --json
+npx mythik reveal context --app <app-name>
+```
+
+Docs explain the contract; **Reveal** shows what the running app actually
+mounted.
+
+For fresh AI agents, install the local operating protocol before asking
+for spec changes. `agent init` currently supports `codex`, `claude`, and
+`all`. `codex` creates/updates `AGENTS.md`, `claude` creates/updates
+`CLAUDE.md`, and `all` updates both. Existing agent files are preserved
+outside the Mythik-managed block delimited by
+`<!-- mythik-agent-protocol:start -->` and
+`<!-- mythik-agent-protocol:end -->`.
+
+The adapters point the agent to shared `.mythik/agent/*` instructions:
+
+```bash
+npx mythik agent init codex
+npx mythik agent context --app <app-id> --include-screens --out .mythik/agent/context.md
+```
+
+The generated protocol names the active Mythik store as the source of
+truth and keeps existing spec edits on
+`manifest -> elements -> patch --from-file --author -> validate -> verify`.
+
 ## Related packages
 
 - [`mythik-react`](https://github.com/mldixdev/mythik/tree/main/packages/react#readme) — render the specs as a React app
-- [`mythik-cli`](https://github.com/mldixdev/mythik/tree/main/packages/cli#readme) — author and patch specs from the command line (the AI-first surface)
+- [`mythik-cli`](https://github.com/mldixdev/mythik/tree/main/packages/cli#readme) — **Agent Protocol**, patch workflow, validation, versioning, environments, and **Reveal** commands
 - [`mythik-server`](https://github.com/mldixdev/mythik/tree/main/packages/server#readme) — declarative REST server from an `ApiSpec`
 - [`mythik-react-native`](https://github.com/mldixdev/mythik/tree/main/packages/react-native#readme) — render supported Mythik primitives in Expo and React Native
 

@@ -22,6 +22,12 @@ export type { DocsCommandOptions, DocsCommandResult } from './commands/docs.js';
 export { runInitStore } from './commands/init-store.js';
 export type { InitStoreOptions } from './commands/init-store.js';
 
+export { runRevealCommand } from './commands/reveal.js';
+export type { RevealCommandOptions } from './commands/reveal.js';
+
+export { runAgentContextCommand, runAgentInitCommand } from './commands/agent.js';
+export type { AgentContextCommandOptions, AgentInitCommandOptions } from './commands/agent.js';
+
 export type { CommandResult } from './commands/manifest.js';
 
 // Type re-exports from mythik for convenience (consumers avoid dual-import)

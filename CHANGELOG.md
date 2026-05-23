@@ -2,6 +2,38 @@
 
 All notable public changes to Mythik are documented in this file.
 
+## 0.2.0
+
+Release focused on agent-safe Mythik editing. This release introduces the
+Agent Protocol and Mythik Reveal as public AI-agent workflows, and makes CLI
+spec writes strict by default so persisted changes are explicit, versionable,
+and reviewable.
+
+### Added
+
+- Added Mythik Reveal documentation across the public surface so agents
+  know how to inspect a running app through the local Reveal Bridge
+  before guessing about runtime behavior.
+- Added `mythik agent context` and `mythik agent init` to generate
+  project-local AI agent operating instructions for Codex, Claude, and
+  generic agents.
+
+### Changed
+
+- **BREAKING:** CLI and API spec writes are strict by default. Existing
+  specs require explicit `--replace`, and persisted writes require
+  `--author <name>` for versioned stores or explicit `--allow-unversioned`
+  for intentionally unversioned stores. Machine-readable failures use
+  `MYTHIK_AGENT_*` protocol codes.
+- Agent-facing docs now distinguish store-backed validation from
+  local-file linting and recommend TOON for token-efficient reads where
+  supported.
+
+Migration: update scripts that call `mythik push` or `runPush` to pass
+`--author <name>` for normal persisted writes, or `--allow-unversioned`
+only when the project intentionally has no versioned store. Use `--replace`
+only for intentional full-spec replacement.
+
 ## 0.1.5
 
 Release focused on React Native public preview readiness and package

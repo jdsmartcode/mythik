@@ -33,9 +33,12 @@ readers without breaking the consumer adapter contract.**
 ## Approved consumer paths (3 forms)
 
 Never call `SpecStore.save()` from app code. Use:
-- **Shell**: `mythik push <id> --from-file spec.json`
-- **Bulk**: `mythik push --from-dir <folder>`
-- **Programmatic**: `runPush` / `runPatch` from `mythik-cli/api`
+- **Shell**: `mythik push <id> --from-file spec.json --author <agent>` or `mythik patch <id> --from-file patch.json --author <agent>`
+- **Bulk**: `mythik push --from-dir <folder> --author <agent>`
+- **Programmatic**: `runPush` / `runPatch` from `mythik-cli/api` with `author`
+
+Existing full-spec replacement requires explicit `--replace`. Intentionally
+unversioned stores require explicit `--allow-unversioned`.
 
 See [[@cli-push]] + [[@antipattern-store-save-bypass]].
 

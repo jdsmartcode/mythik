@@ -1,6 +1,6 @@
-# Lint Report - Event Binding Guard Refresh
+# Lint Report - Mythik Agent Context Refresh
 
-Validation of cross-references, stale public references, and generated wiki shape after refreshing the compiled wiki delta from `docs/consumer` on 2026-05-09.
+Validation of cross-references, stale public references, and generated wiki shape after refreshing the compiled wiki delta from `docs/consumer` on 2026-05-21.
 
 ## Broken Cross-References
 
@@ -19,8 +19,8 @@ Validation of cross-references, stale public references, and generated wiki shap
 
 ## Article Counts
 
-- Total markdown files in `compiled`: **333**
-- Generated article files, excluding `README.md` and `_*.md`: **327**
+- Total markdown files in `compiled`: **337**
+- Generated article files, excluding `README.md` and `_*.md`: **331**
 - Migration pages removed: **yes** (`migration-*.md` no longer publish)
 - Metadata folder publish status: **excluded**
 
@@ -41,6 +41,10 @@ Validation of cross-references, stale public references, and generated wiki shap
 - `concept-editor-save`
 - `concept-navigation-dirty-guard`
 - `cli-docs`
+- `concept-mythik-reveal`
+- `cli-reveal`
+- `concept-agent-context-protocol`
+- `cli-agent`
 
 ## Tooling
 

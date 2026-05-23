@@ -14,11 +14,12 @@ sources: [docs/consumer/ai-context.md, docs/consumer/WHERE-TO-LOOK.md]
 | `mythik` | Browser-safe core. State, expressions, validation, renderer engine, design, auth, data, security, and browser-safe spec stores |
 | `mythik/server` | Node-only spec stores, SQL drivers, and SQL DDL helpers: `FileSpecStore`, `SqlSpecStore`, `SqlVersionedSpecStore`, `SqlEnvironmentStore`, `createSqlDriver`, `getSqlStoreDdl`, and SQL Server compatibility stores |
 | `mythik-react` | React host, renderer, and web primitives |
+| `mythik-react-native` | React Native and Expo renderer, public preview, with an explicit primitive support matrix |
 | `mythik-cli` | CLI package; installs the `mythik` command |
 | `mythik-cli/api` | Programmatic CLI API: `runPush`, `runPatch`, `runLint`, `parsePatchInput`, and types |
 | `mythik-server` | Express server runtime for ApiSpecs |
 
-React Native work lives in the repository as a preview track and is not part of the supported npm publish surface yet.
+`mythik-react-native` is published on the same version line as the rest of Mythik, but remains a public preview while native primitive parity and smoke coverage continue to expand.
 
 ## Browser vs server core entries
 

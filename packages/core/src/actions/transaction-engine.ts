@@ -6,10 +6,22 @@ export interface TransactionEngineConfig {
   store: StateStore;
   dispatcher: ActionDispatcherInstance;
   resolve: ResolveFn;
+  observer?: TransactionObserver;
 }
 
 export interface TransactionEngine {
   execute: (config: TransactionConfig) => Promise<void>;
+}
+
+export interface TransactionObserverEvent {
+  phase: 'transaction' | 'before' | 'optimistic' | 'confirm' | 'onSuccess' | 'onError';
+  status: 'start' | 'success' | 'error' | 'rollback';
+  actionCount?: number;
+  message?: string;
+}
+
+export interface TransactionObserver {
+  onTransactionEvent?: (event: TransactionObserverEvent) => void;
 }
 
 const DEFAULT_TIMEOUT = 10_000;
@@ -64,7 +76,14 @@ function normalizeTransactionError(error: unknown, fallbackMessage = 'Transactio
 }
 
 export function createTransactionEngine(config: TransactionEngineConfig): TransactionEngine {
-  const { store, dispatcher, resolve } = config;
+  const { store, dispatcher, resolve, observer } = config;
+  const emit = (event: TransactionObserverEvent): void => {
+    try {
+      observer?.onTransactionEvent?.(event);
+    } catch {
+      // Reveal observers must never alter transaction semantics.
+    }
+  };
 
   // --- Queue: one transaction at a time ---
   let running = false;
@@ -92,6 +111,7 @@ export function createTransactionEngine(config: TransactionEngineConfig): Transa
   // --- Core transaction logic ---
   async function runTransaction(txConfig: TransactionConfig): Promise<void> {
     const timeout = txConfig.timeout ?? DEFAULT_TIMEOUT;
+    emit({ phase: 'transaction', status: 'start' });
 
     // Phase 1: before (not rolled back)
     if (txConfig.before && txConfig.before.length > 0) {
@@ -131,12 +151,15 @@ export function createTransactionEngine(config: TransactionEngineConfig): Transa
       if (txConfig.onSuccess && txConfig.onSuccess.length > 0) {
         await executeActions(txConfig.onSuccess);
       }
+      emit({ phase: 'transaction', status: 'success' });
     } catch (err) {
       // Rollback: restore snapshot atomically (single set, one re-render)
       store.set('/', snapshot);
+      emit({ phase: 'transaction', status: 'rollback' });
 
       // Write error after rollback so root restore cannot erase details.
       store.set('/tx/error', confirmError ?? normalizeTransactionError(err));
+      emit({ phase: 'transaction', status: 'error', message: err instanceof Error ? err.message : 'Transaction failed' });
 
       // Phase 5b: onError (after rollback)
       if (txConfig.onError && txConfig.onError.length > 0) {

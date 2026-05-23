@@ -106,7 +106,7 @@ describe('CLI commands with AppSpec', () => {
     it('patches tokens and reports patchedSections', async () => {
       const store = makeStore(appSpec);
       const patches = [{ op: 'replace' as const, path: '/tokens/colors/primary', value: '#2563EB' }];
-      const result = await runPatch('app-demo', patches, { store, json: false });
+      const result = await runPatch('app-demo', patches, { store, json: false, allowUnversioned: true });
       const plain = stripAnsi(result.output);
       expect(plain).toContain('1 section modified (tokens)');
       expect(result.exitCode).toBe(0);
@@ -115,7 +115,7 @@ describe('CLI commands with AppSpec', () => {
     it('patches layout elements and reports patchedElements', async () => {
       const store = makeStore(appSpec);
       const patches = [{ op: 'replace' as const, path: '/layout/elements/sidebar/props/style/width', value: 300 }];
-      const result = await runPatch('app-demo', patches, { store, json: false });
+      const result = await runPatch('app-demo', patches, { store, json: false, allowUnversioned: true });
       const plain = stripAnsi(result.output);
       expect(plain).toContain('1 element modified (sidebar)');
       expect(result.exitCode).toBe(0);
@@ -127,7 +127,7 @@ describe('CLI commands with AppSpec', () => {
         { op: 'replace' as const, path: '/tokens/colors/primary', value: '#EEE' },
         { op: 'replace' as const, path: '/layout/elements/sidebar/props/style/width', value: 280 },
       ];
-      const result = await runPatch('app-demo', patches, { store, json: false });
+      const result = await runPatch('app-demo', patches, { store, json: false, allowUnversioned: true });
       const plain = stripAnsi(result.output);
       expect(plain).toContain('element');
       expect(plain).toContain('section');
@@ -137,7 +137,7 @@ describe('CLI commands with AppSpec', () => {
     it('rejects patch that breaks cross-reference', async () => {
       const store = makeStore(appSpec);
       const patches = [{ op: 'remove' as const, path: '/screens/home' }];
-      const result = await runPatch('app-demo', patches, { store, json: false });
+      const result = await runPatch('app-demo', patches, { store, json: false, allowUnversioned: true });
       const plain = stripAnsi(result.output);
       expect(plain).toContain('initialScreen');
       expect(plain).toContain('Nothing was persisted');
@@ -147,7 +147,7 @@ describe('CLI commands with AppSpec', () => {
     it('JSON mode returns patchedSections', async () => {
       const store = makeStore(appSpec);
       const patches = [{ op: 'replace' as const, path: '/tokens/colors/primary', value: '#000' }];
-      const result = await runPatch('app-demo', patches, { store, json: true });
+      const result = await runPatch('app-demo', patches, { store, json: true, allowUnversioned: true });
       const parsed = JSON.parse(result.output);
       expect(parsed.patchedSections).toContain('tokens');
       expect(parsed.patchedElements).toEqual([]);
@@ -179,7 +179,7 @@ describe('CLI commands with AppSpec', () => {
   describe('push', () => {
     it('pushes AppSpec and returns app manifest', async () => {
       const store = new MemorySpecStore();
-      const result = await runPush('app-demo', JSON.stringify(appSpec), { store, json: false, force: false });
+      const result = await runPush('app-demo', JSON.stringify(appSpec), { store, json: false, force: false, allowUnversioned: true });
       expect(result.exitCode).toBe(0);
       const plain = stripAnsi(result.output);
       expect(plain).toContain('app-demo');
@@ -190,7 +190,7 @@ describe('CLI commands with AppSpec', () => {
 
     it('JSON mode returns correct elementCount for AppSpec', async () => {
       const store = new MemorySpecStore();
-      const result = await runPush('app-demo', JSON.stringify(appSpec), { store, json: true, force: false });
+      const result = await runPush('app-demo', JSON.stringify(appSpec), { store, json: true, force: false, allowUnversioned: true });
       const parsed = JSON.parse(result.output);
       expect(parsed.success).toBe(true);
       expect(parsed.elementCount).toBe(3);
@@ -199,7 +199,13 @@ describe('CLI commands with AppSpec', () => {
     it('rejects invalid AppSpec on existing screen without --force', async () => {
       const store = makeStore(appSpec);
       const broken = { ...appSpec, navigation: { ...appSpec.navigation, initialScreen: 'ghost' } };
-      const result = await runPush('app-demo', JSON.stringify(broken), { store, json: false, force: false });
+      const result = await runPush('app-demo', JSON.stringify(broken), {
+        store,
+        json: false,
+        force: false,
+        replace: true,
+        allowUnversioned: true,
+      });
       expect(result.exitCode).toBe(1);
       expect(stripAnsi(result.output)).toContain('Rejected');
     });

@@ -26,15 +26,20 @@ await store.save('my-screen', specObject);   // BAD — no validation
 ```ts
 // Programmatic (best for tooling/CI):
 import { runPush } from 'mythik-cli/api';
-await runPush({ id: 'my-screen', spec: specObject });
+await runPush('my-screen', JSON.stringify(specObject), {
+  store,
+  json: true,
+  force: false,
+  author: 'agent-name'
+});
 ```
 
 ```bash
 # Shell:
-mythik push my-screen --from-file spec.json
+mythik push my-screen --from-file spec.json --author <agent>
 
 # Bulk:
-mythik push --from-dir ./specs/
+mythik push --from-dir ./specs/ --author <agent>
 ```
 
 ## Why

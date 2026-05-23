@@ -1,10 +1,9 @@
 # mythik-react
 
-The React rendering surface for Mythik, the AI-first JSON-native app
-framework. Turns validated JSON specs into rendered UI: mount a
-multi-screen app via `MythikApp`, or embed a single spec via
-`MythikRenderer`. Both consume the same spec format and resolve
-expressions, actions, and primitives at render time.
+The React rendering surface for Mythik contracts. Mount a multi-screen
+app via `MythikApp`, embed a single spec via `MythikRenderer`, and let
+validated JSON from your store become UI at runtime. The host stays
+small while the contract changes.
 
 > See [the framework README on GitHub](https://github.com/mldixdev/mythik#readme)
 > for the full Mythik architecture and design philosophy. This file
@@ -145,6 +144,41 @@ When `MythikApp` mounts:
 The renderer's contract: same spec + same plugins + same state =
 identical render. This determinism is what lets AI agents iterate on
 specs with confidence.
+
+## Mythik Reveal in React apps
+
+React hosts can expose runtime context to AI agents through the
+`reveal` prop. Use it in development when an agent needs to understand
+what the app is actually rendering:
+
+```tsx
+const reveal = React.useMemo(() => ({
+  enabled: import.meta.env.DEV,
+  appName: 'backoffice',
+  bridgeUrl: import.meta.env.VITE_MYTHIK_REVEAL_URL,
+  token: import.meta.env.VITE_MYTHIK_REVEAL_TOKEN,
+  environment: { id: 'dev', source: 'host' as const },
+  includeStatePaths: ['/ui', '/form'],
+  redactStatePaths: ['/auth', '/secrets'],
+}), []);
+
+<MythikApp
+  appSpec={appSpec}
+  specStore={specStore}
+  reveal={reveal}
+/>;
+```
+
+Start the bridge with `npx mythik reveal start`, then let the agent run
+`npx mythik reveal context --app backoffice` or
+`npx mythik reveal element <id> --app backoffice`. **Reveal** reports live
+state, resolved public props, events, render errors, and environment
+metadata so the next patch is based on runtime truth instead of
+guesswork.
+
+Keep **Reveal** disabled in production. Memoize the config object, keep the
+token out of source control, and include only state paths that are
+useful for diagnosis.
 
 ## Customization
 

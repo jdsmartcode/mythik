@@ -15,6 +15,17 @@ Everything an AI or developer building apps with Mythik needs. **This is the pub
 | `reference-doc.md` | Full rule catalog — exhaustive consumer-facing reference |
 | `WHERE-TO-LOOK.md` | Source navigation map — which framework file to read for deep-customization or runtime-debugging cases the docs above do not fully cover. Fallback only; check the relevant `ai-context-*.md` first. |
 
+Mythik Reveal is documented in `ai-context.md` and `reference-doc.md`.
+For runtime debugging, agents should use Reveal before guessing from
+source files: it exposes the running app's live contract, selected
+state, events, diagnostics, and render errors as structured context.
+
+Mythik Agent Context and Agent Protocol are documented in `ai-context.md`
+and `reference-doc.md`. Fresh agents should run `mythik agent init ...`
+and `mythik agent context ...` before editing specs so the active store,
+required CLI loop, lint scope, TOON guidance, and local-file source-of-truth
+rules are explicit in the project.
+
 ## Reading order
 
 For first-time spec generation: `ai-context.md` is the entry point. It declares the other files as companion modules to read on demand.

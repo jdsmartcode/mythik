@@ -9,8 +9,10 @@ export interface PushBulkOptions {
   store: SpecStore;
   json: boolean;
   force: boolean;
+  replace?: boolean;
   author?: string;
   description?: string;
+  allowUnversioned?: boolean;
 }
 
 interface BulkResultEntry {
@@ -76,15 +78,30 @@ export async function runPushBulk(dirPath: string, options: PushBulkOptions): Pr
       store: options.store,
       json: true,
       force: options.force,
+      replace: options.replace,
       author: options.author,
       description: options.description,
+      allowUnversioned: options.allowUnversioned,
     });
 
-    let parsed: { success: boolean; errors?: { path?: string; message: string }[]; warnings?: { path?: string; message: string }[]; elementCount?: number; created?: boolean };
+    let parsed: {
+      success?: boolean;
+      errors?: { path?: string; message: string }[];
+      warnings?: { path?: string; message: string }[];
+      error?: { code?: string; message?: string };
+      elementCount?: number;
+      created?: boolean;
+    };
     try {
       parsed = JSON.parse(pushResult.output);
     } catch {
       parsed = { success: false, errors: [{ message: 'Internal: failed to parse runPush output' }] };
+    }
+    if (parsed.error) {
+      parsed = {
+        success: false,
+        errors: [{ message: `${parsed.error.code ?? 'ERROR'}: ${parsed.error.message ?? 'Bulk item rejected'}` }],
+      };
     }
 
     // success+errors[] are validation errors saved-with-warnings (push.ts:91-93 path).

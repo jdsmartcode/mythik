@@ -6,7 +6,7 @@ Per the compilation rules: **never fabricate, surface as a gap.**
 
 ## Status: 0 gaps detected during compilation
 
-All 326 articles were written from raw content present in the source
+All 331 articles were written from raw content present in the source
 files. Every fact in the compiled wiki traces to a `docs/consumer/<file>.md`
 section listed in the article's `sources:` frontmatter.
 

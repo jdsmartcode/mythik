@@ -48,9 +48,10 @@ Flat catalog generated from `docs/wiki/compiled`. Use the article ID for wikilin
 @antipattern-style-block-duplication :: antipattern-style-block-duplication.md :: Anti-pattern — duplicate style blocks
 @antipattern-submit-form-in-tx-confirm :: antipattern-submit-form-in-tx-confirm.md :: Anti-pattern — `submitForm` in `transaction.confirm`
 
-## CLI (19)
+## CLI (21)
 
 @cli-app-spec :: cli-app-spec.md :: CLI on AppSpecs
+@cli-agent :: cli-agent.md :: `mythik agent` - project-local AI operating context
 @cli-config :: cli-config.md :: CLI config — `.mythikrc` + env vars
 @cli-contract :: cli-contract.md :: `mythik contract` — frontend↔backend cross-validation
 @cli-delete :: cli-delete.md :: `mythik delete` — with safety gate
@@ -65,12 +66,13 @@ Flat catalog generated from `docs/wiki/compiled`. Use the article ID for wikilin
 @cli-programmatic-api :: cli-programmatic-api.md :: Programmatic API — `mythik-cli/api`
 @cli-pull :: cli-pull.md :: `mythik pull` — export spec
 @cli-push :: cli-push.md :: `mythik push` — three approved write paths
+@cli-reveal :: cli-reveal.md :: `mythik reveal` - live runtime context
 @cli-tokens :: cli-tokens.md :: `mythik tokens` — DNA inspection
 @cli-toon :: cli-toon.md :: `--toon` - token-efficient format
 @cli-validate :: cli-validate.md :: `mythik validate`
 @cli-versioning-author :: cli-versioning-author.md :: `--author` flag — activates versioning
 
-## Concepts (177)
+## Concepts (179)
 
 @concept-action-chains :: concept-action-chains.md :: Action chains — sequential execution
 @concept-action-middleware :: concept-action-middleware.md :: Action middleware
@@ -82,6 +84,7 @@ Flat catalog generated from `docs/wiki/compiled`. Use the article ID for wikilin
 @concept-animation-recipes :: concept-animation-recipes.md :: 15 animation recipes
 @concept-animation-triggers :: concept-animation-triggers.md :: Animation triggers — 7 triggers
 @concept-animations-engine :: concept-animations-engine.md :: `animations` engine (preferred)
+@concept-agent-context-protocol :: concept-agent-context-protocol.md :: Mythik Agent Context and Agent Protocol
 @concept-api-audit :: concept-api-audit.md :: `audit` — auto-inject user + timestamp
 @concept-api-auth :: concept-api-auth.md :: API auth (`auth` block)
 @concept-api-catalogs :: concept-api-catalogs.md :: API catalogs — dropdown sources
@@ -179,6 +182,7 @@ Flat catalog generated from `docs/wiki/compiled`. Use the article ID for wikilin
 @concept-layer-background :: concept-layer-background.md :: `tokens.identity.background` — LayerBackground v2
 @concept-motion-field :: concept-motion-field.md :: `motion` field (legacy Framer-Motion)
 @concept-mount-spec-runtime :: concept-mount-spec-runtime.md :: `mountSpecRuntime` — internal mount helper
+@concept-mythik-reveal :: concept-mythik-reveal.md :: Mythik Reveal - live runtime context for AI agents
 @concept-mythik-renderer :: concept-mythik-renderer.md :: `MythikRenderer` - root mount
 @concept-navigation :: concept-navigation.md :: Navigation config
 @concept-navigation-dirty-guard :: concept-navigation-dirty-guard.md :: Navigation dirty guard

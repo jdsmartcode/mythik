@@ -1,6 +1,6 @@
 {
   "name": "mythik-react",
-  "version": "0.1.5",
+  "version": "0.2.0",
   "description": "React runtime and primitives for rendering Mythik JSON-native app contracts.",
   "license": "Apache-2.0",
   "type": "module",

@@ -55,7 +55,7 @@ describe('patch command', () => {
   it('applies valid patch and returns success', async () => {
     const store = makeStore();
     const patches = [{ op: 'replace' as const, path: '/elements/title/props/content', value: 'World' }];
-    const result = await runPatch('test-screen', patches, { store, json: false });
+    const result = await runPatch('test-screen', patches, { store, json: false, allowUnversioned: true });
     expect(result.exitCode).toBe(0);
     expect(result.output).toContain('✓');
     expect(result.output).toContain('title');
@@ -64,7 +64,7 @@ describe('patch command', () => {
   it('returns JSON on success when json=true', async () => {
     const store = makeStore();
     const patches = [{ op: 'replace' as const, path: '/elements/title/props/content', value: 'World' }];
-    const result = await runPatch('test-screen', patches, { store, json: true });
+    const result = await runPatch('test-screen', patches, { store, json: true, allowUnversioned: true });
     const parsed = JSON.parse(result.output);
     expect(parsed.success).toBe(true);
     expect(parsed.patchedElements).toContain('title');
@@ -74,14 +74,14 @@ describe('patch command', () => {
   it('returns error for invalid patch path', async () => {
     const store = makeStore();
     const patches = [{ op: 'replace' as const, path: '/elements/nonexistent/props/x', value: 'y' }];
-    const result = await runPatch('test-screen', patches, { store, json: false });
+    const result = await runPatch('test-screen', patches, { store, json: false, allowUnversioned: true });
     expect(result.exitCode).toBe(1);
   });
 
   it('returns TOON on success when toon=true', async () => {
     const store = makeStore();
     const patches = [{ op: 'replace' as const, path: '/elements/title/props/content', value: 'World' }];
-    const result = await runPatch('test-screen', patches, { store, json: false, toon: true });
+    const result = await runPatch('test-screen', patches, { store, json: false, toon: true, allowUnversioned: true });
     expect(result.exitCode).toBe(0);
     // TOON output should not start with {
     expect(result.output.trim().startsWith('{')).toBe(false);
@@ -93,7 +93,7 @@ describe('patch command', () => {
   it('does not persist when patch fails', async () => {
     const store = makeStore();
     const patches = [{ op: 'replace' as const, path: '/elements/nonexistent/props/x', value: 'y' }];
-    await runPatch('test-screen', patches, { store, json: false });
+    await runPatch('test-screen', patches, { store, json: false, allowUnversioned: true });
 
     const spec = await store.load('test-screen');
     expect((spec.elements.title.props as any).content).toBe('Hello');
@@ -119,8 +119,36 @@ describe('patch command', () => {
     expect(result.exitCode).toBe(0);
     expect(parsed.success).toBe(true);
     expect(parsed.versioned).toBe(true);
+    expect(parsed.protocol).toMatchObject({
+      mode: 'strict',
+      operation: 'patch',
+      versioned: true,
+      author: 'agent',
+      allowUnversioned: false,
+    });
     expect(parsed.version).toBe(2);
     expect(await store.currentVersion('test-screen')).toBe(2);
+  });
+
+  it('allows explicit unversioned patch with protocol metadata in JSON mode', async () => {
+    const store = makeStore();
+    const patches = [{ op: 'replace' as const, path: '/elements/title/props/content', value: 'World' }];
+
+    const result = await runPatch('test-screen', patches, {
+      store,
+      json: true,
+      allowUnversioned: true,
+    });
+    const parsed = JSON.parse(result.output);
+
+    expect(result.exitCode).toBe(0);
+    expect(parsed.success).toBe(true);
+    expect(parsed.protocol).toMatchObject({
+      mode: 'strict',
+      operation: 'patch',
+      versioned: false,
+      allowUnversioned: true,
+    });
   });
 
   it('creates a version and reports metadata in TOON mode', async () => {

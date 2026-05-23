@@ -29,8 +29,10 @@ useShapeAnimations(ref, animations, options)
 
 ## RN variant
 
-`packages/react-native/src/animation/useShapeAnimations.ts` — repository
-preview implementation. It is not part of the supported npm publish surface yet.
+`packages/react-native/src/animation/useShapeAnimations.ts` — internal
+implementation used by the public-preview native blob/background renderer.
+It is not exported from the `mythik-react-native` package root as a standalone
+public hook.
 
 ```ts
 useShapeAnimations(animations, options) → { animatedProps }

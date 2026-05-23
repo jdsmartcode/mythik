@@ -9,6 +9,20 @@ export interface DataSourcesEngineConfig {
   dataSources: Record<string, DataSourceConfig>;
   /** Override for testing — defaults to global fetch. */
   fetcher?: (url: string, options?: RequestInit) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }>;
+  observer?: DataSourcesObserver;
+}
+
+export interface DataSourceObserverEvent {
+  id: string;
+  target: string;
+  status: 'deferred' | 'start' | 'success' | 'http-error' | 'error';
+  method?: string;
+  statusCode?: number;
+  message?: string;
+}
+
+export interface DataSourcesObserver {
+  onDataSourceEvent?: (event: DataSourceObserverEvent) => void;
 }
 
 export interface DataSourcesEngine {
@@ -41,6 +55,13 @@ function buildQueryString(params: Record<string, unknown>): string {
 export function createDataSourcesEngine(config: DataSourcesEngineConfig): DataSourcesEngine {
   const { store, resolver, dataSources } = config;
   const fetcher = config.fetcher ?? globalThis.fetch?.bind(globalThis);
+  const emit = (event: DataSourceObserverEvent): void => {
+    try {
+      config.observer?.onDataSourceEvent?.(event);
+    } catch {
+      // Reveal observers must never alter data-source semantics.
+    }
+  };
 
   let mounted = false;
   let unsubscribe: (() => void) | null = null;
@@ -91,6 +112,7 @@ export function createDataSourcesEngine(config: DataSourcesEngineConfig): DataSo
         if (value === undefined || value === null || value === '') {
           store.set(`/${deferredPath}`, true);
           store.set(`/${loadingPath}`, false);
+          emit({ id, target, status: 'deferred' });
           return;
         }
       }
@@ -131,23 +153,27 @@ export function createDataSourcesEngine(config: DataSourcesEngineConfig): DataSo
       if (ds.headers) {
         options.headers = resolver.resolve(ds.headers) as Record<string, string>;
       }
+      emit({ id, target, status: 'start', method: String(options.method ?? 'GET') });
 
       const response = await fetcher(fullUrl, options);
 
       if (!response.ok) {
         store.set(`/${loadingPath}`, false);
         store.set(`/${errorPath}`, { status: response.status, message: `HTTP ${response.status}` });
+        emit({ id, target, status: 'http-error', statusCode: response.status });
         return;
       }
 
       const data = await response.json();
       store.set(target, data);
       store.set(`/${loadingPath}`, false);
+      emit({ id, target, status: 'success', statusCode: response.status });
     } catch (err) {
       store.set(`/${loadingPath}`, false);
       store.set(`/${errorPath}`, {
         message: err instanceof Error ? err.message : 'Unknown error',
       });
+      emit({ id, target, status: 'error', message: err instanceof Error ? err.message : 'Unknown error' });
     }
   }
 

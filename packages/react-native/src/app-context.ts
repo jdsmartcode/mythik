@@ -1,11 +1,13 @@
 import React from 'react';
 import type { AppEngine, MythikInstance, SpecStore } from 'mythik';
+import type { ReactNativeRevealConfig } from './reveal/types.js';
 
 interface AppContextValue {
   appEngine: AppEngine;
   svc: MythikInstance;
   specStore: SpecStore;
   fetcher?: (url: string, options?: RequestInit) => Promise<Response>;
+  reveal?: ReactNativeRevealConfig;
 }
 
 export const AppContext = React.createContext<AppContextValue | null>(null);

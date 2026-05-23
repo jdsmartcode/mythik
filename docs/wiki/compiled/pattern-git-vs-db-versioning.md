@@ -12,8 +12,10 @@ Two history models — pick one per project.
 ## Git-backed history
 
 - Specs in repo, `git log` + `git blame` serve as audit trail.
-- No `--author` flag needed on push/patch.
-- CLI writes via `store.save` (unversioned path).
+- Persisted CLI writes must still be explicit: use `--author <name>`
+  when the resolved store supports versioning, or `--allow-unversioned`
+  only when the project intentionally uses a non-versioned store.
+- CLI writes via `store.save` only on the explicit unversioned path.
 - **Best for**: single-env apps, dev-loop iteration, specs-as-code.
 
 ## DB-versioned history

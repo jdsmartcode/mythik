@@ -21,6 +21,17 @@ import path from 'path';
 import fs from 'fs';
 import type { Server } from 'http';
 
+function readServerVersion(): string {
+  try {
+    const packageJson = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf-8')) as {
+      version?: unknown;
+    };
+    return typeof packageJson.version === 'string' ? packageJson.version : 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
+
 async function resolveSpec(config: MythikServerConfig): Promise<ApiSpec> {
   const { spec } = config;
 
@@ -693,7 +704,7 @@ function printStartupInfo(
   handlers: Map<string, Handler>,
   specServingEnabled: boolean,
 ): void {
-  console.log('\nMythik Server v0.2.0');
+  console.log(`\nMythik Server v${readServerVersion()}`);
   const dialect = resolveDatabaseDialect(config.database, spec.dialect);
   const databaseName =
     'database' in config.database && config.database.database

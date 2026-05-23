@@ -31,8 +31,8 @@ const sampleFindings: LintFinding[] = [
     suggestedFix: {
       type: 'code-snippet',
       before: 'store.save(id, doc)',
-      after: 'await runPush({ store, screenId: id, doc })',
-      explanation: 'Use runPush from mythik-cli/api',
+      after: "await runPush(id, JSON.stringify(doc), { store, json: true, force: false, author: 'agent-name' })",
+      explanation: 'Use runPush from mythik-cli/api with an author',
     },
     docRef: 'reference-doc.md#rule-249',
   },

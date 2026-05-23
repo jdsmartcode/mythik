@@ -438,3 +438,32 @@ describe('TransactionEngine', () => {
     });
   });
 });
+
+describe('Reveal transaction observer', () => {
+  it('emits transaction lifecycle events without changing rollback behavior', async () => {
+    const events: string[] = [];
+    const { store, dispatcher, resolve } = setup({ tasks: ['a'] });
+    const engine = createTransactionEngine({
+      store,
+      dispatcher,
+      resolve,
+      observer: {
+        onTransactionEvent(event) {
+          events.push(`${event.status}:${event.phase}`);
+        },
+      },
+    });
+    const restore = mockFetchFailure('offline');
+
+    await engine.execute({
+      optimistic: [{ action: 'setState', params: { statePath: '/tasks', value: ['a', 'b'] } }],
+      confirm: [{ action: 'fetch', params: { url: 'https://api.test/tasks', method: 'POST' } }],
+    });
+
+    restore();
+    expect(store.get('/tasks')).toEqual(['a']);
+    expect(events).toContain('start:transaction');
+    expect(events).toContain('rollback:transaction');
+    expect(events).toContain('error:transaction');
+  });
+});

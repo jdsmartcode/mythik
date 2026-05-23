@@ -16,7 +16,7 @@ interface ScreenOutletProps {
 }
 
 export function ScreenOutlet({ style }: ScreenOutletProps): React.ReactElement {
-  const { appEngine, svc, fetcher, onSpecRuntimeMount } = useAppContext();
+  const { appEngine, svc, fetcher, onSpecRuntimeMount, reveal } = useAppContext();
   const [screenState, setScreenState] = React.useState<ScreenState>({ status: 'loading' });
 
   React.useEffect(() => {
@@ -113,6 +113,6 @@ export function ScreenOutlet({ style }: ScreenOutletProps): React.ReactElement {
   }
 
   return React.createElement('div', { style: { flex: 1, ...style } },
-    React.createElement(MythikRenderer, { spec: screenState.spec, instance: svc, fetcher, onSpecRuntimeMount }),
+    React.createElement(MythikRenderer, { spec: screenState.spec, instance: svc, fetcher, onSpecRuntimeMount, reveal, screenId: screenState.screenId }),
   );
 }

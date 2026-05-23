@@ -34,12 +34,22 @@ import {
 ## Example
 
 ```ts
+import { readFile } from 'node:fs/promises';
 import { runPush } from 'mythik-cli/api';
 
-const result = await runPush({ id: 'my-screen', spec: doc, json: true });
+const input = await readFile('spec.json', 'utf8');
+const result = await runPush('my-screen', input, {
+  store,
+  json: true,
+  force: false,
+  author: 'agent-name'
+});
 const data = JSON.parse(result.output);
 console.log(data.elementCount, data.warnings);
 ```
+
+Programmatic callers provide the same `SpecStore` they would configure
+for the CLI.
 
 ## `PushResult` extension
 
