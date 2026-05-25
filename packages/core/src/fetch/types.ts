@@ -16,6 +16,8 @@ export interface FetchInterceptor {
 export interface FrameworkFetchConfig {
   /** The underlying fetch function. Defaults to globalThis.fetch. */
   baseFetch?: typeof globalThis.fetch;
+  /** Optional base URL used to resolve framework-owned relative request URLs. */
+  baseUrl?: string;
   /** Interceptors to apply in order. */
   interceptors?: FetchInterceptor[];
 }
@@ -23,6 +25,8 @@ export interface FrameworkFetchConfig {
 export interface FrameworkFetch {
   /** Execute a fetch through the interceptor chain. */
   fetch: (url: string, options?: RequestInit) => Promise<Response>;
+  /** Resolve a request URL exactly as `fetch` will before guards/interceptors. */
+  resolveUrl: (url: string) => string;
   /** Add an interceptor dynamically (appended to end of chain). */
   addInterceptor: (interceptor: FetchInterceptor) => void;
 }

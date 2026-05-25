@@ -78,6 +78,44 @@ describe('repeat.groupBy — client-side', () => {
     expect(nodes.length).toBe(7);
   });
 
+  it('keeps grouped repeat outer flow vertical while item rows use repeat layout', () => {
+    const { engine } = setup({
+      products: [
+        { id: 1, category: 'Fruit', name: 'Apple' },
+        { id: 2, category: 'Fruit', name: 'Banana' },
+      ],
+    });
+    const spec: Spec = {
+      root: 'list',
+      elements: {
+        list: {
+          type: 'stack',
+          repeat: {
+            source: { $state: '/products' } as unknown,
+            key: 'id',
+            groupBy: 'category',
+            groupHeader: ['group-title'],
+            layout: { direction: 'horizontal', gap: 8, wrap: true },
+          },
+          children: ['item-row'],
+        },
+        'group-title': { type: 'text', props: { content: { $group: 'key' } } },
+        'item-row': { type: 'text', props: { content: { $item: 'name' } } },
+      },
+    };
+
+    const result = engine.render(spec);
+
+    expect(result.props.direction).toBe('vertical');
+    expect(result.children[0].props.content).toBe('Fruit');
+    const itemRow = result.children[1];
+    expect(itemRow.type).toBe('test');
+    expect(itemRow.props.direction).toBe('horizontal');
+    expect(itemRow.props.gap).toBe(8);
+    expect(itemRow.props.wrap).toBe(true);
+    expect(itemRow.children.map((child) => child.props.content)).toEqual(['Apple', 'Banana']);
+  });
+
   it('computes auto-aggregates (sum, avg, min, max)', () => {
     const { engine } = setup({
       items: [

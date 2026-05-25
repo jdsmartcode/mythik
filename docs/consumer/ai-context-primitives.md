@@ -41,6 +41,8 @@ Container element. Props: `className`, `surface`.
 | `variant` | string | — | `heading` (h2), `body` (p), `caption` (span), `label` (label), `mono` (code) |
 | `className` | string | — | CSS class |
 
+**Events:** `on.press` is supported for inline interactive text. The renderer supplies button semantics and keyboard activation on web and `accessibilityRole="button"` on React Native. Use `button` or `touchable` for primary actions and larger tap targets.
+
 ### image
 
 | Prop | Type | Default | Description |
@@ -61,7 +63,7 @@ Container element. Props: `className`, `surface`.
 
 Names are kebab-case, library-agnostic.
 
-**Icon renderer contract:** Mythik does not bundle an icon pack. The built-in `icon` primitive renders a placeholder unless the host app registers a renderer with `plugins.setIconRenderer(Component)`. Register it from `MythikApp.onPlugins`; the built-in primitive keeps identity behavior (container, default weight) and calls your renderer with `{ name, size, weight, color, style }`.
+**Icon renderer contract:** Mythik does not bundle an icon pack. Register icons once with `plugins.setIconRenderer(Component)`. The built-in `icon` primitive, table action icons, toast icons, and React Native icon consumers use that same registration. The built-in primitive keeps identity behavior (container, default weight) and calls your renderer with `{ name, size, weight, color, style }`. Use `overridePrimitive('icon')` only for full primitive replacement.
 
 ```tsx
 import { MythikApp } from 'mythik-react';
@@ -102,7 +104,7 @@ function LucideIcon({ name, size, color, style }) {
 
 **Troubleshooting:** if you see the placeholder circle, the renderer was not present in resolved tokens when the app applied plugins. Verify `onPlugins` calls `setIconRenderer`, verify the consumer is installed from a tarball/package that includes the `applyPlugins()` icon renderer fix, and avoid using source aliases when validating published-package behavior.
 
-**Advanced override:** `plugins.overridePrimitive('icon', ...)` is still supported, but it replaces the whole primitive and bypasses the built-in identity wrapper. The renderer function must return a Mythik `RenderNode`, not JSX:
+**Full primitive replacement:** `plugins.overridePrimitive('icon', ...)` is still supported, but it replaces the whole primitive and bypasses the built-in identity wrapper. The renderer function must return a Mythik `RenderNode`, not JSX:
 
 ```ts
 plugins.overridePrimitive('icon', (props, children) => ({
@@ -120,7 +122,24 @@ plugins.overridePrimitive('icon', (props, children) => ({
 | `gap` | number | — | Space between children (px) |
 | `align` | string | — | Cross-axis: `start`, `center`, `end`, `stretch` |
 | `justify` | string | — | Main-axis: `start`, `center`, `end`, `between`, `around` |
+| `wrap` | boolean | `false` | Allow horizontal rows to wrap |
 | `className` | string | — | CSS class |
+
+`repeat.layout` lets a repeated container render its item rows horizontally without changing the child primitive:
+
+```json
+{
+  "type": "stack",
+  "repeat": {
+    "source": { "$state": "/filters" },
+    "key": "id",
+    "layout": { "direction": "horizontal", "gap": 8, "wrap": true }
+  },
+  "children": ["filter-chip"]
+}
+```
+
+Grouped repeats keep group headers/footers vertical and apply `repeat.layout` only to each group's item row.
 
 ### grid
 
@@ -197,6 +216,8 @@ Props: `size` (px), `direction` (`vertical`/`horizontal`). Renders empty space.
 | `options` | array | — | Strings or `[{ label, value }]` objects |
 | `placeholder` | string | — | Placeholder text |
 | `label` | string/expression | — | Field label |
+| `labelKey` | string | — | Label field for catalog-shaped options |
+| `valueKey` | string | — | Value field for catalog-shaped options |
 | `disabled` | boolean/expression | `false` | Disable |
 | `required` | boolean | `false` | Visual indicator |
 
@@ -208,6 +229,8 @@ Options formats:
 "options": [{ "label": "Low", "value": "low" }, { "label": "Medium", "value": "medium" }]
 "options": { "$state": "/cat/services/data" }, "labelKey": "name", "valueKey": "id"
 ```
+
+`select` matches the current value against options by normalized scalar key. DB integer IDs and string option values match for display. `0` is a valid selected value. Null/undefined show the placeholder. Existing `onChange` output remains string-compatible.
 
 `labelKey` defaults to `"label"` and `valueKey` defaults to `"value"`. Use them for catalog rows such as `{ "id": 1, "name": "Cambio de aceite" }`. Values are emitted as strings from `on.change`. Malformed object options render as disabled diagnostics instead of blank clickable rows.
 

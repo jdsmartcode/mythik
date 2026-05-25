@@ -1,6 +1,7 @@
 import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { Text as RNText } from 'react-native';
 import { Text } from '../../src/primitives/text.js';
 import { Image } from '../../src/primitives/image.js';
 import { Icon } from '../../src/primitives/icon.js';
@@ -121,5 +122,13 @@ describe('Icon', () => {
     render(<Icon name="x" testID="icon" />);
     const icon = screen.getByTestId('icon');
     expect(icon.style.width).toBe('24px');
+  });
+
+  it('renders RN icon through registered token icon renderer', () => {
+    const IconRenderer = ({ name }: { name?: string }) => <RNText testID="registered-icon">{name}</RNText>;
+
+    render(<Icon name="wrench" _tokens={{ _iconRenderer: IconRenderer }} />);
+
+    expect(screen.getByTestId('registered-icon').textContent).toBe('wrench');
   });
 });

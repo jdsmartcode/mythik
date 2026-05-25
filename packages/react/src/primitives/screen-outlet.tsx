@@ -16,7 +16,7 @@ interface ScreenOutletProps {
 }
 
 export function ScreenOutlet({ style }: ScreenOutletProps): React.ReactElement {
-  const { appEngine, svc, fetcher, onSpecRuntimeMount, reveal } = useAppContext();
+  const { appEngine, svc, fetcher, urlResolver, onSpecRuntimeMount, reveal } = useAppContext();
   const [screenState, setScreenState] = React.useState<ScreenState>({ status: 'loading' });
 
   React.useEffect(() => {
@@ -75,6 +75,7 @@ export function ScreenOutlet({ style }: ScreenOutletProps): React.ReactElement {
       stateGuard: svc.security?.stateGuard,
       rateLimiter: svc.security?.rateLimiter,
       fetcher,
+      urlResolver,
     });
 
     (async () => {
@@ -91,7 +92,7 @@ export function ScreenOutlet({ style }: ScreenOutletProps): React.ReactElement {
         }
       }
     })();
-  }, [screenState, svc]);
+  }, [screenState, svc, fetcher, urlResolver]);
 
   if (screenState.status === 'loading') {
     return React.createElement('div', {
@@ -113,6 +114,6 @@ export function ScreenOutlet({ style }: ScreenOutletProps): React.ReactElement {
   }
 
   return React.createElement('div', { style: { flex: 1, ...style } },
-    React.createElement(MythikRenderer, { spec: screenState.spec, instance: svc, fetcher, onSpecRuntimeMount, reveal, screenId: screenState.screenId }),
+    React.createElement(MythikRenderer, { spec: screenState.spec, instance: svc, fetcher, urlResolver, onSpecRuntimeMount, reveal, screenId: screenState.screenId }),
   );
 }

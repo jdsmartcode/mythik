@@ -5,6 +5,8 @@ export interface AuthInterceptorConfig {
   getToken: () => string | null;
   /** Domains where Bearer token is auto-injected. Uses exact + subdomain matching. */
   authDomains: string[];
+  /** Exact origins where Bearer token is auto-injected. Includes protocol, host, and port. */
+  authOrigins?: string[];
   /** Optional: called on 401 response to trigger refresh + retry. */
   onUnauthorized?: (url: string, options: RequestInit) => Promise<Response | null>;
 }
@@ -25,6 +27,32 @@ function matchesDomain(url: string, authDomains: string[]): boolean {
   } catch {
     return false;
   }
+}
+
+function normalizeAuthOrigin(origin: string): string | null {
+  try {
+    const parsed = new URL(origin);
+    if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || !parsed.hostname) {
+      return null;
+    }
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
+function matchesOrigin(url: string, authOrigins: string[]): boolean {
+  if (authOrigins.length === 0) return false;
+  try {
+    const parsed = new URL(url);
+    return authOrigins.includes(parsed.origin);
+  } catch {
+    return false;
+  }
+}
+
+function matchesAuthorizedTarget(url: string, authDomains: string[], authOrigins: string[]): boolean {
+  return matchesOrigin(url, authOrigins) || matchesDomain(url, authDomains);
 }
 
 /**
@@ -52,13 +80,16 @@ function normalizeHeaders(h: HeadersInit | undefined): Record<string, string> {
  */
 export function createAuthInterceptor(config: AuthInterceptorConfig): FetchInterceptor {
   const { getToken, authDomains, onUnauthorized } = config;
+  const authOrigins = (config.authOrigins ?? [])
+    .map(normalizeAuthOrigin)
+    .filter((origin): origin is string => origin !== null);
 
   return {
     name: 'auth',
 
     request(url: string, options: RequestInit): RequestInit {
       const token = getToken();
-      if (!token || !matchesDomain(url, authDomains)) {
+      if (!token || !matchesAuthorizedTarget(url, authDomains, authOrigins)) {
         return options;
       }
 
@@ -69,7 +100,7 @@ export function createAuthInterceptor(config: AuthInterceptorConfig): FetchInter
     },
 
     async response(response: Response, request: { url: string; options: RequestInit }): Promise<Response> {
-      if (response.status === 401 && onUnauthorized && matchesDomain(request.url, authDomains)) {
+      if (response.status === 401 && onUnauthorized && matchesAuthorizedTarget(request.url, authDomains, authOrigins)) {
         const retryResponse = await onUnauthorized(request.url, request.options);
         if (retryResponse) return retryResponse;
       }

@@ -1,6 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
+import { Text as RNText } from 'react-native';
 import { MythikRenderer } from '../src/MythikRenderer.js';
 import { createMythik, type Spec } from 'mythik';
 import { registerReactNativePrimitives } from '../src/primitives/index.js';
@@ -409,5 +410,112 @@ describe('MythikRenderer', () => {
     render(<MythikRenderer spec={spec} />);
     const input = screen.getByPlaceholderText('Enter name');
     expect(input).toBeTruthy();
+  });
+
+  it('renders normal RN icon primitive through setIconRenderer', async () => {
+    const instance = createMythik();
+    registerReactNativePrimitives(instance.plugins);
+    const RegisteredIcon = ({ name }: { name?: string }) => <RNText testID="registered-icon">{name}</RNText>;
+    instance.plugins.setIconRenderer(RegisteredIcon as any);
+    instance.applyPlugins();
+    const spec: Spec = {
+      root: 'main',
+      elements: {
+        main: { type: 'icon', props: { name: 'wrench' } },
+      },
+    };
+
+    render(<MythikRenderer spec={spec} instance={instance} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('registered-icon').textContent).toBe('wrench');
+    });
+  });
+
+  it('renders toast icons through setIconRenderer', async () => {
+    const instance = createMythik({ initialState: { clicked: false } });
+    registerReactNativePrimitives(instance.plugins);
+    const RegisteredIcon = ({ name }: { name?: string }) => <RNText testID="registered-toast-icon">{name}</RNText>;
+    instance.plugins.setIconRenderer(RegisteredIcon as any);
+    instance.applyPlugins();
+    instance.store.set('/ui/notifications', [
+      { id: 'n1', type: 'success', message: 'Saved', icon: 'check-circle' },
+    ]);
+
+    const spec: Spec = {
+      root: 'main',
+      elements: {
+        main: { type: 'toast-container', props: {} },
+      },
+    };
+
+    render(<MythikRenderer spec={spec} instance={instance} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('registered-toast-icon').textContent).toBe('check-circle');
+    });
+  });
+
+  it('renders showNotification icons through setIconRenderer on the public action path', async () => {
+    const instance = createMythik();
+    registerReactNativePrimitives(instance.plugins);
+    const RegisteredIcon = ({ name }: { name?: string }) => <RNText testID="registered-action-toast-icon">{name}</RNText>;
+    instance.plugins.setIconRenderer(RegisteredIcon as any);
+    instance.applyPlugins();
+
+    const spec: Spec = {
+      root: 'main',
+      elements: {
+        main: {
+          type: 'button',
+          props: { label: 'Notify' },
+          on: {
+            press: {
+              action: 'showNotification',
+              params: { type: 'success', message: 'Saved from action' },
+            },
+          },
+        },
+      },
+    };
+
+    render(<MythikRenderer spec={spec} instance={instance} />);
+    fireEvent.click(screen.getByText('Notify'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('registered-action-toast-icon').textContent).toBe('check-circle');
+      expect(screen.getByText('Saved from action')).toBeTruthy();
+    });
+  });
+
+  it('dispatches RN text on.press and exposes button accessibility role', async () => {
+    const instance = createMythik();
+    registerReactNativePrimitives(instance.plugins);
+    instance.applyPlugins();
+    const spec: Spec = {
+      root: 'main',
+      elements: {
+        main: { type: 'stack', children: ['link', 'status'] },
+        link: {
+          type: 'text',
+          props: { content: 'Open order' },
+          on: { press: { action: 'setState', params: { statePath: '/clicked', value: true } } },
+        },
+        status: {
+          type: 'text',
+          props: { content: { $template: 'clicked: ${/clicked}' } },
+        },
+      },
+    };
+
+    render(<MythikRenderer spec={spec} instance={instance} />);
+
+    const textButton = screen.getByRole('button', { name: 'Open order' });
+    fireEvent.click(textButton);
+
+    await waitFor(() => {
+      expect(screen.getByText('clicked: true')).toBeTruthy();
+      expect(instance.store.get('/clicked')).toBe(true);
+    });
   });
 });

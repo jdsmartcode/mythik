@@ -50,6 +50,7 @@ function createPersistenceEngine(options: {
   fetcher?: (url: string, options?: RequestInit) => Promise<Response>;
   persistence?: Record<string, unknown>;
   paths?: string[];
+  urlResolver?: (url: string) => string;
 } = {}) {
   const store = createStateStore({
     ui: {
@@ -73,6 +74,7 @@ function createPersistenceEngine(options: {
       return expr;
     },
     fetcher,
+    urlResolver: options.urlResolver,
     urlGuard: { isAllowed: () => true, assertAllowed },
     sessions: {
       'floor-layout': {
@@ -298,6 +300,22 @@ describe('EditorSessionEngine', () => {
     expect(store.get('/ui/editorSessions/floor-layout/dirty')).toBe(false);
     expect(store.get('/ui/editorSessions/floor-layout/saveStatus')).toBe('saved');
     expect(store.get('/ui/editorSessions/floor-layout/lastSavedAt')).toBe('2026-05-04T00:00:00.000Z');
+  });
+
+  it('resolves relative persistence URLs before urlGuard and fetch', async () => {
+    const fetcher = vi.fn(async () => jsonResponse({ ok: true }));
+    const { engine, assertAllowed } = createPersistenceEngine({
+      fetcher,
+      urlResolver: (url) => new URL(url, 'http://localhost:3010').toString(),
+    });
+
+    await engine.save({ session: 'floor-layout' });
+
+    expect(assertAllowed).toHaveBeenCalledWith('http://localhost:3010/api/layout');
+    expect(fetcher).toHaveBeenCalledWith(
+      'http://localhost:3010/api/layout',
+      expect.objectContaining({ method: 'PUT' }),
+    );
   });
 
   it('keeps dirty and exposes saveError when persistence fails', async () => {

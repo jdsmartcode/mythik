@@ -14,6 +14,7 @@ Two underused reuse mechanisms. **Use them before duplicating style blocks.**
 | Situation | Pick |
 |---|---|
 | Same primitive type, different style set | `tokens.components.{type}.{variant}` |
+| Primitive style plus repeated primitive props such as table `headerStyle` / `rowStyle` | `appSpec.templates` |
 | Composite (custom type wrapping primitive + children slot) | `appSpec.templates` |
 | Style varies by state (hover/active/focus) | Variants (built-in state slots) |
 | Parametrized via props + children | Templates (with `$prop` + `$children`) |
@@ -21,9 +22,25 @@ Two underused reuse mechanisms. **Use them before duplicating style blocks.**
 ## Trade-off
 
 - **Variants are lightweight** and integrate natively with primitive
-  rendering. Prefer when you only vary style.
+  rendering. Prefer when you only vary style, hover, active, focus,
+  transition, or animations.
 - **Templates are more flexible** but more verbose. Use when you compose
-  structure (different children, parametrized props beyond style).
+  structure or need reusable primitive props beyond visual slots.
+
+## Important boundary
+
+`tokens.components` variants do not carry arbitrary primitive props.
+For example, a `table` variant is not the right place for `headerStyle`,
+`rowStyle`, `columns`, `pagination`, `selection`, `groupBy`, or
+`onRowClick`. Those are primitive props, not variant visual slots.
+
+Use a template when the repeated pattern needs those props:
+
+- `box.tableCard` variant for the shared panel shell.
+- `ops-table` template for the actual table with shared `headerStyle`
+  and `rowStyle`.
+- `$prop` pass-through for screen-specific `data`, `columns`, actions,
+  pagination, selection, grouping, and empty states.
 
 ## Example — variant (style-only)
 
@@ -61,6 +78,53 @@ Use: `{ "type": "button", "props": { "variant": "ctaPulse", "label": "..." } }`.
 ```
 
 Use: `{ "type": "button-pulse-cta", "props": { "label": "Sign Up", "padding": "10px 20px" } }`.
+
+## Example -> table chrome template
+
+```json
+{
+  "tokens": {
+    "components": {
+      "box": {
+        "tableCard": {
+          "style": {
+            "backgroundColor": "#FFFFFF",
+            "border": "1px solid #E2E8F0",
+            "borderRadius": 16,
+            "padding": 12
+          }
+        }
+      }
+    }
+  },
+  "templates": {
+    "ops-table": {
+      "type": "table",
+      "props": {
+        "data": { "$prop": "data" },
+        "columns": { "$prop": "columns" },
+        "headerStyle": { "minHeight": 44, "background": "#F8FAFC" },
+        "rowStyle": {
+          "base": { "minHeight": 43 },
+          "hover": { "backgroundColor": "#F8FAFC" }
+        },
+        "pagination": { "$prop": "pagination" },
+        "onRowClick": { "$prop": "onRowClick" }
+      }
+    }
+  }
+}
+```
+
+Use the card variant around the template:
+
+```json
+{
+  "type": "box",
+  "props": { "variant": "tableCard" },
+  "children": ["orders-table"]
+}
+```
 
 ## Animations cascade across both
 

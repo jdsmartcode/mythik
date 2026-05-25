@@ -9,6 +9,7 @@ import { createMockAuthProvider } from '../../src/auth/providers/mock.js';
 import { createStateStore } from '../../src/state/store.js';
 import { createFrameworkFetch } from '../../src/fetch/framework-fetch.js';
 import { createAuthInterceptor } from '../../src/fetch/interceptors/auth.js';
+import { createActionDispatcher } from '../../src/actions/dispatcher.js';
 import type { AuthEngineConfig } from '../../src/auth/types.js';
 
 function setupFull() {
@@ -237,5 +238,35 @@ describe('401 Refresh + Retry Flow', () => {
     // Token should have been refreshed (new token from mock provider)
     const newToken = engine.getAccessToken();
     expect(newToken).not.toBe(originalToken);
+  });
+});
+
+describe('Dispatcher + Framework Fetch URL Resolution', () => {
+  it('asserts guards and fetches with resolved framework URLs', async () => {
+    const store = createStateStore({});
+    const baseFetch = vi.fn(async () => new Response('{"ok":true}', { status: 200 }));
+    const ff = createFrameworkFetch({
+      baseUrl: 'http://localhost:3010',
+      baseFetch,
+    });
+    const assertAllowed = vi.fn();
+    const dispatcher = createActionDispatcher({
+      store,
+      fetcher: ff.fetch,
+      urlResolver: ff.resolveUrl,
+      urlGuard: { isAllowed: () => true, assertAllowed },
+    });
+
+    await dispatcher.dispatch(
+      { action: 'fetch', params: { url: '/api/orders', target: '/orders' } },
+      (expr) => expr,
+    );
+
+    expect(assertAllowed).toHaveBeenCalledWith('http://localhost:3010/api/orders');
+    expect(baseFetch).toHaveBeenCalledWith(
+      'http://localhost:3010/api/orders',
+      expect.any(Object),
+    );
+    expect(store.get('/orders')).toEqual({ ok: true });
   });
 });

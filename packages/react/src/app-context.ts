@@ -10,6 +10,7 @@ export interface AppContextValue {
   svc: MythikInstance;
   specStore: SpecStore;
   fetcher?: (url: string, options?: RequestInit) => Promise<Response>;
+  urlResolver?: (url: string) => string;
   onSpecRuntimeMount?: (runtime: SpecRuntime | null) => void;
   reveal?: ReactRevealConfig;
 }

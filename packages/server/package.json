@@ -1,6 +1,6 @@
 {
   "name": "mythik-server",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Declarative REST runtime for Mythik JSON-native ApiSpec contracts, auth, RBAC, catalogs, and CRUD endpoints.",
   "license": "Apache-2.0",
   "type": "module",

@@ -10,8 +10,9 @@ interface Notification {
   message: string;
   type?: 'success' | 'error' | 'warning' | 'info';
   title?: string;
+  icon?: string;
   duration?: number | null;
-  timestamp: number;
+  timestamp?: number;
 }
 
 interface ToastContainerProps {
@@ -32,14 +33,25 @@ const TYPE_COLORS: Record<string, { bg: string; border: string; text: string }> 
   info: { bg: '#eff6ff', border: '#3b82f6', text: '#1d4ed8' },
 };
 
-export function ToastContainer({ store, onDismiss, duration = 4000, maxVisible = 5, _tokens, testID }: ToastContainerProps) {
+const TYPE_ICON_NAMES: Record<string, string> = {
+  success: 'check-circle',
+  error: 'x-circle',
+  warning: 'warning',
+  info: 'info',
+};
+
+export function ToastContainer({ store, onDismiss, duration = 4000, maxVisible = 5, renderIcon, _tokens, testID }: ToastContainerProps) {
   const t = useDesignTokens(_tokens);
   const [notifications, setNotifications] = useState<Notification[]>([]);
 
   useEffect(() => {
-    return store.subscribePath('/ui/notifications', (value) => {
+    const syncNotifications = (value: unknown) => {
       const items = (value as Notification[] | undefined) ?? [];
       setNotifications(items.slice(-maxVisible));
+    };
+    syncNotifications(store.get('/ui/notifications'));
+    return store.subscribePath('/ui/notifications', (value) => {
+      syncNotifications(value);
     });
   }, [store, maxVisible]);
 
@@ -49,7 +61,7 @@ export function ToastContainer({ store, onDismiss, duration = 4000, maxVisible =
     for (const n of notifications) {
       if (n.duration === null) continue; // Persistent notification
       const delay = n.duration ?? duration;
-      const elapsed = Date.now() - n.timestamp;
+      const elapsed = typeof n.timestamp === 'number' ? Date.now() - n.timestamp : 0;
       const remaining = delay - elapsed;
       if (remaining > 0) {
         timers.push(setTimeout(() => onDismiss(n.id), remaining));
@@ -76,7 +88,16 @@ export function ToastContainer({ store, onDismiss, duration = 4000, maxVisible =
       }}
     >
       {notifications.map((n) => {
-        const colors = TYPE_COLORS[n.type ?? 'info'];
+        const type = n.type ?? 'info';
+        const colors = TYPE_COLORS[type] ?? TYPE_COLORS.info;
+        const iconName = n.icon ?? TYPE_ICON_NAMES[type] ?? TYPE_ICON_NAMES.info;
+        const iconNode = renderIcon
+          ? (
+            <View style={{ marginRight: t.spacing.scale.sm, paddingTop: 1 }}>
+              {renderIcon(iconName, 18, colors.text)}
+            </View>
+          )
+          : null;
         return (
           <Animated.View
             key={n.id}
@@ -94,8 +115,13 @@ export function ToastContainer({ store, onDismiss, duration = 4000, maxVisible =
                 ...t.elevation.lg,
               }}
             >
-              {n.title && <Text style={{ fontSize: t.typography.scale.sm.fontSize, fontWeight: t.typography.weight.semibold, fontFamily: t.typography.fontFamily.base, color: colors.text, marginBottom: t.spacing.unit }}>{n.title}</Text>}
-              <Text style={{ fontSize: t.typography.scale.sm.fontSize, fontFamily: t.typography.fontFamily.base, color: colors.text }}>{n.message}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+                {iconNode}
+                <View style={{ flex: 1 }}>
+                  {n.title && <Text style={{ fontSize: t.typography.scale.sm.fontSize, fontWeight: t.typography.weight.semibold, fontFamily: t.typography.fontFamily.base, color: colors.text, marginBottom: t.spacing.unit }}>{n.title}</Text>}
+                  <Text style={{ fontSize: t.typography.scale.sm.fontSize, fontFamily: t.typography.fontFamily.base, color: colors.text }}>{n.message}</Text>
+                </View>
+              </View>
             </Pressable>
           </Animated.View>
         );

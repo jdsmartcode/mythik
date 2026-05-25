@@ -51,6 +51,8 @@ export interface MountSpecRuntimeDeps {
   protectionRegistry: ProtectionRegistry;
   /** Override fetch for testing. Defaults to engine's globalThis.fetch fallback. */
   fetcher?: (url: string, options?: RequestInit) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }>;
+  /** Resolves framework-owned request URLs before guards and fetch calls. */
+  urlResolver?: (url: string) => string;
   urlGuard?: UrlGuard;
   reveal?: RevealRuntimeHooks;
 }
@@ -65,7 +67,7 @@ export interface SpecRuntime {
 }
 
 export function mountSpecRuntime(spec: Spec, deps: MountSpecRuntimeDeps): SpecRuntime {
-  const { store, resolver, dispatcher, protectionRegistry, fetcher, urlGuard } = deps;
+  const { store, resolver, dispatcher, protectionRegistry, fetcher, urlResolver, urlGuard } = deps;
 
   const cleanups: Array<() => void> = [];
   let deriveEngine: DeriveEngine | null = null;
@@ -97,6 +99,7 @@ export function mountSpecRuntime(spec: Spec, deps: MountSpecRuntimeDeps): SpecRu
       sessions: spec.editorSessions,
       resolve: (expr: unknown) => resolver.resolve(expr),
       fetcher,
+      urlResolver,
       urlGuard,
     });
 
@@ -115,6 +118,8 @@ export function mountSpecRuntime(spec: Spec, deps: MountSpecRuntimeDeps): SpecRu
       resolver,
       dataSources: spec.dataSources,
       fetcher,
+      urlResolver,
+      urlGuard,
       observer: deps.reveal?.dataSources,
     });
     // Register refreshDataSource action with the per-renderer dispatcher

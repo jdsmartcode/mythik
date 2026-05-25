@@ -318,6 +318,117 @@ describe('Auth Pipeline Integration', () => {
 
   // ── Test 4: User context in rendered specs ──
 
+  it('resolves relative runtime fetches through apiBaseUrl and default auth origin', async () => {
+    const dashWithRelativeFetch: Spec = {
+      root: 'dash',
+      initialActions: [
+        { action: 'fetch', params: { url: '/api/data', target: '/data' } },
+      ],
+      elements: {
+        dash: { type: 'text', props: { content: 'Dashboard Content' } },
+      },
+    };
+    const authOriginAppSpec: AppSpec = {
+      ...appSpec,
+      navigation: {
+        ...appSpec.navigation,
+        auth: {
+          ...appSpec.navigation.auth!,
+          authDomains: [],
+        },
+      },
+    };
+    const { specStore, provider } = createTestHarness(dashWithRelativeFetch);
+
+    render(
+      <MythikApp
+        appSpec={authOriginAppSpec}
+        specStore={specStore}
+        auth={{ provider }}
+        apiBaseUrl="http://localhost:3010"
+      />,
+    );
+
+    mockFetch.mockClear();
+    await performLogin();
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 150));
+    });
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      'http://localhost:3010/api/data',
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: expect.stringMatching(/^Bearer mock-token-.+/) }),
+      }),
+    );
+  });
+
+  it('resolves screen-outlet initialActions through apiBaseUrl', async () => {
+    const dashWithRelativeFetch: Spec = {
+      root: 'dash',
+      initialActions: [
+        { action: 'fetch', params: { url: '/api/screen-data', target: '/screenData' } },
+      ],
+      elements: {
+        dash: { type: 'text', props: { content: 'Dashboard Content' } },
+      },
+    };
+    const { specStore, provider } = createTestHarness(dashWithRelativeFetch);
+
+    render(
+      <MythikApp
+        appSpec={appSpec}
+        specStore={specStore}
+        auth={{ provider }}
+        apiBaseUrl="http://localhost:3010"
+      />,
+    );
+
+    mockFetch.mockClear();
+    await performLogin();
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 150));
+    });
+
+    expect(mockFetch.mock.calls.some(([url]) => url === 'http://localhost:3010/api/screen-data')).toBe(true);
+  });
+
+  it('rejects non-http apiBaseUrl values', () => {
+    const { specStore } = createTestHarness();
+
+    expect(() => render(
+      <MythikApp appSpec={appSpec} specStore={specStore} apiBaseUrl="file:///tmp/api" />,
+    )).toThrow(/apiBaseUrl/i);
+  });
+
+  it('retries 401 responses through the custom host fetcher', async () => {
+    const dashWithFetch: Spec = {
+      root: 'dash',
+      initialActions: [
+        { action: 'fetch', params: { url: 'https://api.test.com/data', target: '/data' } },
+      ],
+      elements: {
+        dash: { type: 'text', props: { content: 'Dashboard Content' } },
+      },
+    };
+    const { specStore, provider } = createTestHarness(dashWithFetch);
+    const hostFetch = vi.fn()
+      .mockResolvedValueOnce(new Response('unauthorized', { status: 401 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: 'ok' }), { status: 200 }));
+
+    render(<MythikApp appSpec={appSpec} specStore={specStore} auth={{ provider }} fetcher={hostFetch} />);
+
+    await performLogin();
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 150));
+    });
+
+    expect(hostFetch.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(mockFetch).not.toHaveBeenCalled();
+    const retryOptions = hostFetch.mock.calls[1][1] as RequestInit;
+    expect((retryOptions.headers as Record<string, string>).Authorization).toMatch(/^Bearer mock-token-.+/);
+  });
+
   it('user context available in rendered specs after login', async () => {
     const dashWithUser: Spec = {
       root: 'dash',

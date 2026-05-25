@@ -12,7 +12,7 @@ export class FileSpecStore implements SpecStore {
   async load(screenId: string): Promise<unknown> {
     const filePath = path.join(this.directory, `${screenId}.json`);
     const raw = fs.readFileSync(filePath, 'utf-8');
-    return JSON.parse(raw);
+    return JSON.parse(raw.trim());
   }
 
   async save(screenId: string, spec: unknown): Promise<void> {

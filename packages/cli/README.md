@@ -108,6 +108,27 @@ or intentional full replacement; existing specs require explicit
 `--replace`, and persisted writes require `--author <name>` or an
 intentional `--allow-unversioned`.
 
+## Mythik Sentinel: CLI guidance for agents
+
+Mythik also coaches the agent from inside the CLI. **Sentinel** is a
+best-effort protocol guardrail that watches command intent, not spec
+contents. On first CLI use in a project it reminds the agent to run
+`mythik agent init codex|claude|all`. If it sees repeated full
+replacement intent (`push --replace` or `push --from-dir --replace`)
+with little or no patch usage, it prints a correction back toward the
+canonical loop.
+
+Sentinel does not change exit codes and does not store specs, patches,
+URLs, credentials, or state values. Its small cache only records command
+counters and warning timestamps. JSON object output may receive
+`protocol.warnings`; TOON and other machine-readable outputs are left
+parseable. Set `MYTHIK_SENTINEL=off` to suppress advisory warnings in
+exceptional automation.
+
+For replacement safety, `push --replace` also skips an identical
+existing document instead of creating a new version. JSON output reports
+`skipped: true` and `skipReason: "no-diff"` for that no-change path.
+
 ## Moving across environments
 
 `dev`, `staging`, `production` are not deploy targets — they are

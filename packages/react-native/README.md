@@ -126,6 +126,14 @@ localized props, styles, children, or values. `$platform` matches the
 exact platform key first, then falls back from `ios`/`android` to
 `native`; it does not support a `default` key.
 
+When using `<MythikApp>`, pass `apiBaseUrl` to resolve relative runtime
+fetch URLs before URL guards and fetch execution, so specs can use
+`/api/...` across web and native hosts. Single-spec `<MythikRenderer>`
+embeds can pass `fetcher` and `urlResolver` directly when they need the
+same behavior. This package does not claim full web-auth parity in the
+native slice: native hosts should pass the credentials/session transport
+they need through the host fetcher and keep auth/session state out of specs.
+
 ## Supported primitive contract
 
 The native package publishes the support matrix as runtime data:

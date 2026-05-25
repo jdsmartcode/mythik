@@ -53,6 +53,11 @@ describe('Stack', () => {
     expect(stack.style.alignItems).toBe('center');
     expect(stack.style.justifyContent).toBe('space-between');
   });
+
+  it('wrap maps to flexWrap wrap', () => {
+    render(<Stack direction="horizontal" wrap testID="stack"><Box /><Box /></Stack>);
+    expect(screen.getByTestId('stack').style.flexWrap).toBe('wrap');
+  });
 });
 
 describe('Grid', () => {

@@ -7,6 +7,7 @@ interface AppContextValue {
   svc: MythikInstance;
   specStore: SpecStore;
   fetcher?: (url: string, options?: RequestInit) => Promise<Response>;
+  urlResolver?: (url: string) => string;
   reveal?: ReactNativeRevealConfig;
 }
 

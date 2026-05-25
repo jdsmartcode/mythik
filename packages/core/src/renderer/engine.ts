@@ -1,4 +1,4 @@
-import type { Spec, Element, RenderNode } from '../types.js';
+import type { Spec, Element, RenderNode, RepeatConfig } from '../types.js';
 import type { Resolver } from '../expressions/resolver.js';
 import type { PrimitiveRegistry } from './registry.js';
 import { evaluateVisibility } from '../visibility/evaluator.js';
@@ -267,6 +267,17 @@ export function createRenderEngine(config: RenderEngineConfig): RenderEngine {
     key?: unknown;
   }
 
+  function repeatStackProps(repeat: RepeatConfig | undefined): Record<string, unknown> {
+    const layout = repeat?.layout;
+    return {
+      direction: layout?.direction ?? 'vertical',
+      ...(layout?.gap !== undefined ? { gap: layout.gap } : {}),
+      ...(layout?.wrap !== undefined ? { wrap: layout.wrap } : {}),
+      ...(layout?.align !== undefined ? { align: layout.align } : {}),
+      ...(layout?.justify !== undefined ? { justify: layout.justify } : {}),
+    };
+  }
+
   function renderElement(
     elementId: string,
     spec: Spec,
@@ -391,6 +402,9 @@ export function createRenderEngine(config: RenderEngineConfig): RenderEngine {
           }
         }
 
+        const stackRenderer = primitiveRegistry.get('stack');
+        const activeTokens4 = getActiveTokens();
+
         // Render each group
         for (let gi = 0; gi < groups.length; gi++) {
           const group = groups[gi];
@@ -408,6 +422,7 @@ export function createRenderEngine(config: RenderEngineConfig): RenderEngine {
           }
 
           // Iterate items with $item/$index context
+          const groupItemNodes: RenderNode[] = [];
           const children = element.children ?? [];
           for (let ii = 0; ii < group.items.length; ii++) {
             for (const childId of children) {
@@ -416,9 +431,20 @@ export function createRenderEngine(config: RenderEngineConfig): RenderEngine {
                 childNode.key = repeat.key
                   ? `group-${gi}-${String((group.items[ii] as Record<string, unknown>)?.[repeat.key] ?? ii)}`
                   : `group-${gi}-item-${ii}`;
-                allNodes.push(childNode);
+                groupItemNodes.push(childNode);
               }
             }
+          }
+
+          if (repeat.layout && groupItemNodes.length > 0) {
+            const groupItemsStack = stackRenderer({
+              ...repeatStackProps(repeat),
+              ...(activeTokens4 ? { _tokens: activeTokens4 } : {}),
+            }, groupItemNodes);
+            groupItemsStack.key = `group-${gi}-items`;
+            allNodes.push(groupItemsStack);
+          } else {
+            allNodes.push(...groupItemNodes);
           }
 
           // Group footer elements
@@ -444,8 +470,6 @@ export function createRenderEngine(config: RenderEngineConfig): RenderEngine {
           }
         }
 
-        const stackRenderer = primitiveRegistry.get('stack');
-        const activeTokens4 = getActiveTokens();
         return stackRenderer({ direction: 'vertical', ...(activeTokens4 ? { _tokens: activeTokens4 } : {}) }, allNodes);
       }
 
@@ -472,7 +496,10 @@ export function createRenderEngine(config: RenderEngineConfig): RenderEngine {
 
       const stackRenderer = primitiveRegistry.get('stack');
       const activeTokens4 = getActiveTokens();
-      return stackRenderer({ direction: 'vertical', ...(activeTokens4 ? { _tokens: activeTokens4 } : {}) }, repeatedNodes);
+      return stackRenderer({
+        ...repeatStackProps(repeat),
+        ...(activeTokens4 ? { _tokens: activeTokens4 } : {}),
+      }, repeatedNodes);
     }
 
     // --- Handle custom elements (Layer 3) ---

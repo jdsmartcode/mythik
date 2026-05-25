@@ -173,6 +173,30 @@ console.log('Loaded spec for screen:', loaded?.root);
 `mythik validate <spec-id>` and the same gate that `mythik patch`
 enforces atomically. Same machine, three surfaces.
 
+Runtime and contract validation share the same URL-template vocabulary.
+ApiSpec paths such as `/api/orders/:id` match concrete runtime URLs and
+extract params consistently, including templates that appear after a
+host/base prefix. React and React Native hosts can also supply
+`apiBaseUrl` so framework-owned `/api/...` requests resolve before
+guards, auth interceptors, and fetch execution.
+
+Repeats support row-level layout through `repeat.layout`:
+
+```json
+{
+  "type": "stack",
+  "repeat": {
+    "source": { "$state": "/filters" },
+    "key": "id",
+    "layout": { "direction": "horizontal", "gap": 8, "wrap": true }
+  },
+  "children": ["filter-chip"]
+}
+```
+
+Grouped repeats keep headers and footers in the outer vertical flow and
+apply `repeat.layout` only to the group item row.
+
 For rendering specs as a React UI, see
 [`mythik-react`](https://github.com/mldixdev/mythik/tree/main/packages/react#readme).
 For an AI agent surface to read, validate, patch, and promote specs

@@ -7,17 +7,19 @@ interface StackProps {
   gap?: number;
   align?: ViewStyle['alignItems'];
   justify?: ViewStyle['justifyContent'];
+  wrap?: boolean;
   style?: ViewStyle;
   children?: React.ReactNode;
   testID?: string;
 }
 
-export function Stack({ direction = 'vertical', gap = 0, align, justify, style, children, testID }: StackProps) {
+export function Stack({ direction = 'vertical', gap = 0, align, justify, wrap, style, children, testID }: StackProps) {
   return (
     <View
       testID={testID}
       style={{
         flexDirection: direction === 'horizontal' ? 'row' : 'column',
+        flexWrap: wrap ? 'wrap' : undefined,
         ...(gap ? { gap } : undefined),
         alignItems: align,
         justifyContent: justify,

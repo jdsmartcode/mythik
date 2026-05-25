@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { createFrameworkFetch } from '../../src/fetch/framework-fetch.js';
 import { createAuthInterceptor } from '../../src/fetch/interceptors/auth.js';
 import { createLoggingInterceptor } from '../../src/fetch/interceptors/logging.js';
 import { createTimeoutInterceptor } from '../../src/fetch/interceptors/timeout.js';
@@ -96,6 +97,65 @@ describe('Auth Interceptor — Request', () => {
     expect((opts1.headers as Record<string, string>)['Authorization']).toBe('Bearer tk');
     expect((opts2.headers as Record<string, string>)['Authorization']).toBe('Bearer tk');
     expect((opts3.headers as Record<string, string>)['Authorization']).toBeUndefined();
+  });
+
+  it('injects Bearer for relative URLs after framework baseUrl resolution by exact origin', async () => {
+    const baseFetch = vi.fn(async () => new Response('{"ok":true}', { status: 200 }));
+    const ff = createFrameworkFetch({
+      baseUrl: 'http://localhost:3010',
+      baseFetch,
+      interceptors: [
+        createAuthInterceptor({
+          getToken: () => 'tk',
+          authDomains: [],
+          authOrigins: ['http://localhost:3010'],
+        }),
+      ],
+    });
+
+    await ff.fetch('/api/orders');
+
+    expect(baseFetch).toHaveBeenCalledWith(
+      'http://localhost:3010/api/orders',
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: 'Bearer tk' }),
+      }),
+    );
+  });
+
+  it('does not inject exact-origin auth for absolute third-party URLs', async () => {
+    const interceptor = createAuthInterceptor({
+      getToken: () => 'tk',
+      authDomains: [],
+      authOrigins: ['http://localhost:3010'],
+    });
+
+    const opts = await interceptor.request!('https://api.example.com/orders', { headers: {} });
+
+    expect((opts.headers as Record<string, string>)['Authorization']).toBeUndefined();
+  });
+
+  it('does not inject exact-origin auth for same host on a different port', async () => {
+    const interceptor = createAuthInterceptor({
+      getToken: () => 'tk',
+      authDomains: [],
+      authOrigins: ['http://localhost:3010'],
+    });
+
+    const opts = await interceptor.request!('http://localhost:5173/api/orders', { headers: {} });
+
+    expect((opts.headers as Record<string, string>)['Authorization']).toBeUndefined();
+  });
+
+  it('keeps legacy authDomains host matching explicit, including different ports', async () => {
+    const interceptor = createAuthInterceptor({
+      getToken: () => 'tk',
+      authDomains: ['localhost'],
+    });
+
+    const opts = await interceptor.request!('http://localhost:5173/api/orders', { headers: {} });
+
+    expect((opts.headers as Record<string, string>)['Authorization']).toBe('Bearer tk');
   });
 });
 

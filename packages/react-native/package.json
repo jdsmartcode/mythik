@@ -1,6 +1,6 @@
 {
   "name": "mythik-react-native",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "React Native runtime for rendering Mythik JSON-native app contracts in Expo and React Native applications.",
   "license": "Apache-2.0",
   "type": "module",

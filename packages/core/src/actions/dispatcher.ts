@@ -27,6 +27,8 @@ export interface ActionDispatcherConfig {
   formEngine?: FormEngineRef;
   /** Override fetch function for auth header injection. Defaults to globalThis.fetch. */
   fetcher?: (url: string, options?: RequestInit) => Promise<Response>;
+  /** Resolves framework-owned request URLs before guards and fetch calls. */
+  urlResolver?: (url: string) => string;
   /** Storage adapter for file uploads. When provided, uploadFile and deleteFile actions are available. */
   storage?: StorageAdapter;
   /** Global storage limits (allowedTypes, maxSize). */
@@ -134,6 +136,7 @@ export function createActionDispatcher(config: ActionDispatcherConfig): ActionDi
           message: params.message,
           type: params.type ?? 'info',
           title: params.title,
+          icon: params.icon,
           duration: params.duration,
           timestamp: Date.now(),
         },
@@ -422,9 +425,16 @@ export function createActionDispatcher(config: ActionDispatcherConfig): ActionDi
       config.rateLimiter.assertAllowed();
     }
 
-    // Security: URL whitelist for fetch/submitForm
+    // Resolve request URLs before security checks and execution so relative
+    // runtime URLs are judged against the real transport destination.
     if ((action === 'fetch' || action === 'submitForm') && config.urlGuard && resolvedParams.url) {
-      config.urlGuard.assertAllowed(resolvedParams.url as string);
+      const requestUrl = config.urlResolver
+        ? config.urlResolver(resolvedParams.url as string)
+        : resolvedParams.url as string;
+      resolvedParams.url = requestUrl;
+      config.urlGuard.assertAllowed(requestUrl);
+    } else if ((action === 'fetch' || action === 'submitForm') && config.urlResolver && resolvedParams.url) {
+      resolvedParams.url = config.urlResolver(resolvedParams.url as string);
     }
 
     // Security: state path protection for setState

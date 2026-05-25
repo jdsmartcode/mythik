@@ -134,6 +134,9 @@ function parseUrl(url: string, baseUrl?: string): ParsedUrl {
   if (domainTemplateMatch) {
     workUrl = domainTemplateMatch[2];
   }
+  if (workUrl.startsWith(':param/')) {
+    workUrl = workUrl.slice(':param'.length);
+  }
   if (baseUrl && workUrl.startsWith(baseUrl)) {
     workUrl = workUrl.slice(baseUrl.length);
     if (!workUrl.startsWith('/')) workUrl = '/' + workUrl;

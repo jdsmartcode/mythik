@@ -157,4 +157,62 @@ describe('Framework Fetch', () => {
     await ff.fetch('https://api.test.com/data', { headers: {} });
     expect((baseFetch.mock.calls[0][1].headers as Record<string, string>)['X-Dynamic']).toBe('true');
   });
+
+  it('resolves relative URLs before request interceptors and baseFetch', async () => {
+    const seenByInterceptor: string[] = [];
+    const baseFetch = vi.fn().mockResolvedValue(mockResponse('ok'));
+    const ff = createFrameworkFetch({
+      baseUrl: 'http://localhost:3010',
+      baseFetch,
+      interceptors: [{
+        name: 'capture-url',
+        request: (url, opts) => {
+          seenByInterceptor.push(url);
+          return opts;
+        },
+      }],
+    });
+
+    await ff.fetch('/api/orders', { method: 'GET' });
+
+    expect(seenByInterceptor).toEqual(['http://localhost:3010/api/orders']);
+    expect(baseFetch.mock.calls[0][0]).toBe('http://localhost:3010/api/orders');
+  });
+
+  it('does not rewrite absolute third-party URLs through baseUrl', async () => {
+    const baseFetch = vi.fn().mockResolvedValue(mockResponse('ok'));
+    const ff = createFrameworkFetch({ baseUrl: 'http://localhost:3010', baseFetch });
+
+    await ff.fetch('https://third.example/api');
+
+    expect(baseFetch.mock.calls[0][0]).toBe('https://third.example/api');
+  });
+
+  it('treats protocol-relative URLs as absolute network URLs', async () => {
+    const baseFetch = vi.fn().mockResolvedValue(mockResponse('ok'));
+    const ff = createFrameworkFetch({ baseUrl: 'http://localhost:3010', baseFetch });
+
+    await ff.fetch('//third.example/api');
+
+    expect(baseFetch.mock.calls[0][0]).toBe('http://third.example/api');
+  });
+
+  it('throws at construction for invalid baseUrl', () => {
+    expect(() => createFrameworkFetch({ baseUrl: 'not a url', baseFetch: vi.fn() })).toThrow(/baseUrl/i);
+  });
+
+  it.each(['file:///tmp/app/', 'data:text/plain,hello', 'mailto:admin@example.com', 'javascript:alert(1)'])(
+    'rejects non-http baseUrl %s',
+    (baseUrl) => {
+      expect(() => createFrameworkFetch({ baseUrl, baseFetch: vi.fn() })).toThrow(/http/i);
+    },
+  );
+
+  it('exposes the same resolver used by fetch for URL guards and editor sessions', () => {
+    const ff = createFrameworkFetch({ baseUrl: 'http://localhost:3010/api/', baseFetch: vi.fn() });
+
+    expect(ff.resolveUrl('orders')).toBe('http://localhost:3010/api/orders');
+    expect(ff.resolveUrl('/orders')).toBe('http://localhost:3010/orders');
+    expect(ff.resolveUrl('https://third.example/orders')).toBe('https://third.example/orders');
+  });
 });

@@ -32,6 +32,7 @@ interface EngineConfig {
   now?: () => string;
   resolve?: ResolveFn;
   fetcher?: EditorSessionFetcher;
+  urlResolver?: (url: string) => string;
   urlGuard?: UrlGuard;
 }
 
@@ -48,6 +49,7 @@ interface RuntimeEngineContext {
   now: () => string;
   resolve: ResolveFn;
   fetcher?: EditorSessionFetcher;
+  urlResolver?: (url: string) => string;
   urlGuard?: UrlGuard;
 }
 
@@ -77,7 +79,7 @@ export function createEditorSessionEngine(config: EngineConfig): EditorSessionEn
   const now = config.now ?? (() => new Date().toISOString());
   const resolve = config.resolve ?? ((expr: unknown) => expr);
   const fetcher = config.fetcher ?? globalThis.fetch?.bind(globalThis);
-  const context: RuntimeEngineContext = { store, now, resolve, fetcher, urlGuard: config.urlGuard };
+  const context: RuntimeEngineContext = { store, now, resolve, fetcher, urlResolver: config.urlResolver, urlGuard: config.urlGuard };
   const sessions = new Map<string, SessionRuntime>();
 
   for (const [id, rawConfig] of Object.entries(config.sessions)) {
@@ -302,7 +304,7 @@ async function runSave(
   input: EditorSaveInput,
   context: RuntimeEngineContext,
 ): Promise<EditorSessionMetadata> {
-  const { store, now, resolve, fetcher, urlGuard } = context;
+  const { store, now, resolve, fetcher, urlResolver, urlGuard } = context;
   if (!fetcher) {
     runtime.saveStatus = 'error';
     runtime.saveError = { message: 'editorSave requires a fetcher' };
@@ -325,6 +327,7 @@ async function runSave(
     return metadataFromRuntime(store, runtime);
   }
 
+  const requestUrl = urlResolver ? urlResolver(resolvedUrl) : resolvedUrl;
   const saveSnapshot = captureSnapshot(store, runtime.config.paths);
   const saveRevision = runtime.revision;
   const resolvedBodyMode = resolveBodyMode(persistence.body, resolve);
@@ -337,8 +340,8 @@ async function runSave(
   writeMetadata(store, runtime);
 
   try {
-    urlGuard?.assertAllowed(resolvedUrl);
-    const response = await fetchWithTimeout(fetcher, resolvedUrl, {
+    urlGuard?.assertAllowed(requestUrl);
+    const response = await fetchWithTimeout(fetcher, requestUrl, {
       method: persistence.method ?? 'PUT',
       headers: { 'Content-Type': 'application/json', ...headers },
       body: JSON.stringify(body),

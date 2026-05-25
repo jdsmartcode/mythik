@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, act, fireEvent } from '@testing-library/react';
+import { render, screen, act, fireEvent, waitFor } from '@testing-library/react';
 import { MythikRenderer } from '../src/MythikRenderer.js';
 import { createMythik } from 'mythik';
 import { registerReactPrimitives } from '../src/primitives/index.js';
@@ -554,5 +554,42 @@ describe('MythikRenderer', () => {
     });
 
     expect(svc.store.get('/loaded')).toBe(true);
+  });
+
+  it('dispatches text on.press on click and keyboard activation', async () => {
+    const spec = {
+      root: 'main',
+      elements: {
+        main: { type: 'stack', children: ['link', 'status'] },
+        link: {
+          type: 'text',
+          props: { content: 'Open order' },
+          on: { press: { action: 'setState', params: { statePath: '/clicked', value: true } } },
+        },
+        status: {
+          type: 'text',
+          props: { content: { $template: 'clicked: ${/clicked}' } },
+        },
+      },
+    } as const;
+
+    const clickRender = render(<MythikRenderer spec={spec} config={{ initialState: { clicked: false } }} />);
+    const textButton = screen.getByRole('button', { name: 'Open order' });
+    fireEvent.click(textButton);
+    await waitFor(() => expect(screen.getByText('clicked: true')).toBeTruthy());
+    clickRender.unmount();
+
+    const enterRender = render(<MythikRenderer spec={spec} config={{ initialState: { clicked: false } }} />);
+    const enterButton = screen.getByRole('button', { name: 'Open order' });
+    fireEvent.keyDown(enterButton, { key: 'Enter' });
+    await waitFor(() => expect(screen.getByText('clicked: true')).toBeTruthy());
+    enterRender.unmount();
+
+    render(<MythikRenderer spec={spec} config={{ initialState: { clicked: false } }} />);
+    const spaceButton = screen.getByRole('button', { name: 'Open order' });
+    fireEvent.keyDown(spaceButton, { key: ' ' });
+    await waitFor(() => expect(screen.getByText('clicked: true')).toBeTruthy());
+
+    expect(spaceButton.getAttribute('tabIndex')).toBe('0');
   });
 });

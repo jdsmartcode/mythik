@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, ActivityIndicator } from 'react-native';
-import { createMythik, createAppEngine } from 'mythik';
+import { createMythik, createAppEngine, createFrameworkFetch } from 'mythik';
 import type { MythikInstance, PluginLoader, AppSpec, SpecStore } from 'mythik';
 import { registerReactNativePrimitives } from './primitives/index.js';
 import { MythikRenderer } from './MythikRenderer.js';
@@ -16,7 +16,32 @@ interface MythikAppProps {
   onPlugins?: (plugins: PluginLoader) => void;
   security?: { allowedDomains?: string[] };
   fetcher?: (url: string, options?: RequestInit) => Promise<Response>;
+  apiBaseUrl?: string;
   reveal?: ReactNativeRevealConfig;
+}
+
+function assertHttpBaseUrl(url: string | undefined, label = 'apiBaseUrl'): void {
+  if (!url) return;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error(`${label} must be a valid http(s) URL`);
+  }
+  if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || !parsed.hostname) {
+    throw new Error(`${label} must be a valid http(s) URL`);
+  }
+}
+
+function fetchInputToString(input: RequestInfo | URL): string {
+  if (typeof input === 'string') return input;
+  if (input instanceof URL) return input.toString();
+  return input.url;
+}
+
+function createHostFetch(fetcher: MythikAppProps['fetcher']): typeof globalThis.fetch | undefined {
+  if (!fetcher) return globalThis.fetch?.bind(globalThis);
+  return (input, init) => fetcher(fetchInputToString(input), init);
 }
 
 /**
@@ -35,7 +60,17 @@ interface MythikAppProps {
  * the app re-renders the current screen. React Navigation integration with
  * native tab/drawer navigators is planned for V2.
  */
-export function MythikApp({ appSpec, specStore, onPlugins, security, fetcher, reveal }: MythikAppProps) {
+export function MythikApp({ appSpec, specStore, onPlugins, security, fetcher, apiBaseUrl, reveal }: MythikAppProps) {
+  const frameworkFetch = React.useMemo(() => {
+    assertHttpBaseUrl(apiBaseUrl);
+    return createFrameworkFetch({
+      baseUrl: apiBaseUrl,
+      baseFetch: createHostFetch(fetcher),
+    });
+  }, [apiBaseUrl, fetcher]);
+  const runtimeFetcher = frameworkFetch.fetch;
+  const urlResolver = frameworkFetch.resolveUrl;
+
   // Create core instance
   const svc = React.useMemo(() => {
     const s = createMythik({
@@ -117,9 +152,10 @@ export function MythikApp({ appSpec, specStore, onPlugins, security, fetcher, re
     appEngine,
     svc,
     specStore,
-    fetcher,
+    fetcher: runtimeFetcher,
+    urlResolver,
     reveal,
-  }), [appEngine, svc, specStore, fetcher, reveal]);
+  }), [appEngine, svc, specStore, runtimeFetcher, urlResolver, reveal]);
 
   // Loading state
   if (!currentSpec) {
@@ -135,7 +171,8 @@ export function MythikApp({ appSpec, specStore, onPlugins, security, fetcher, re
       <MythikRenderer
         spec={currentSpec}
         instance={svc}
-        fetcher={fetcher}
+        fetcher={runtimeFetcher}
+        urlResolver={urlResolver}
         reveal={reveal}
         screenId={currentScreenId ?? undefined}
       />

@@ -57,6 +57,33 @@ describe('RenderEngine', () => {
     expect(tree.props.content).toBe('Alice');
   });
 
+  it('renders flat repeat with horizontal layout props', () => {
+    const spec: Spec = {
+      root: 'chips',
+      elements: {
+        chips: {
+          type: 'stack',
+          repeat: {
+            statePath: '/items',
+            key: 'id',
+            layout: { direction: 'horizontal', gap: 8, wrap: true, align: 'center', justify: 'start' },
+          },
+          children: ['label'],
+        },
+        label: { type: 'text', props: { content: { $item: 'id' } } },
+      },
+    };
+    const { engine } = setup(spec, { items: [{ id: 'a' }, { id: 'b' }] });
+
+    const tree = engine.render(spec);
+
+    expect(tree.props.direction).toBe('horizontal');
+    expect(tree.props.gap).toBe(8);
+    expect(tree.props.wrap).toBe(true);
+    expect(tree.props.align).toBe('center');
+    expect(tree.props.justify).toBe('start');
+  });
+
   it('hides elements with visible: false', () => {
     const spec: Spec = {
       root: 'layout',

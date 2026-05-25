@@ -26,6 +26,7 @@ import { runRevealCommand } from './commands/reveal.js';
 import { resolveInput } from './input-resolver.js';
 import { runPushBulk } from './commands/push-bulk.js';
 import { runAgentContextCommand, runAgentInitCommand } from './commands/agent.js';
+import { applySentinel } from './commands/apply-sentinel.js';
 
 const program = new Command();
 const STORE_HELP = 'Store type (supabase, sqlserver, postgres, mysql, sqlite, file, memory)';
@@ -33,7 +34,7 @@ const STORE_HELP = 'Store type (supabase, sqlserver, postgres, mysql, sqlite, fi
 program
   .name('mythik')
   .description('Mythik CLI — manage specs via SpecEngine')
-  .version('0.2.0');
+  .version('0.2.1');
 
 program
   .command('manifest <screen>')
@@ -54,7 +55,15 @@ program
     try {
       const config = loadConfig({ flags: opts });
       const store = resolveStore(config);
-      const result = await runManifest(screen, { store, json: opts.json });
+      const result = await applySentinel(
+        await runManifest(screen, { store, json: opts.json }),
+        {
+          command: 'manifest',
+          json: opts.json === true,
+          machineReadable: opts.json === true,
+          allowProtocolInjection: opts.json === true,
+        },
+      );
       process.stdout.write(result.output + '\n');
       process.exit(result.exitCode);
     } catch (err) {
@@ -84,7 +93,15 @@ program
       const config = loadConfig({ flags: opts });
       const store = resolveStore(config);
       const elementIds = ids.split(',').map(s => s.trim());
-      const result = await runElements(screen, elementIds, { store, json: opts.json, toon: opts.toon });
+      const result = await applySentinel(
+        await runElements(screen, elementIds, { store, json: opts.json, toon: opts.toon }),
+        {
+          command: 'elements',
+          json: opts.json === true,
+          machineReadable: opts.json === true || opts.toon === true,
+          allowProtocolInjection: opts.json === true && opts.toon !== true,
+        },
+      );
       process.stdout.write(result.output + '\n');
       process.exit(result.exitCode);
     } catch (err) {
@@ -132,14 +149,22 @@ program
       });
 
       const patches = parsePatchInput(input);
-      const result = await runPatch(screen, patches, {
-        store,
-        json: opts.json,
-        toon: opts.toon,
-        author: opts.author,
-        description: opts.description,
-        allowUnversioned: opts.allowUnversioned === true,
-      });
+      const result = await applySentinel(
+        await runPatch(screen, patches, {
+          store,
+          json: opts.json,
+          toon: opts.toon,
+          author: opts.author,
+          description: opts.description,
+          allowUnversioned: opts.allowUnversioned === true,
+        }),
+        {
+          command: 'patch',
+          json: opts.json === true,
+          machineReadable: opts.json === true || opts.toon === true,
+          allowProtocolInjection: opts.json === true && opts.toon !== true,
+        },
+      );
       process.stdout.write(result.output + '\n');
       process.exit(result.exitCode);
     } catch (err) {
@@ -167,7 +192,15 @@ program
     try {
       const config = loadConfig({ flags: opts });
       const store = resolveStore(config);
-      const result = await runValidate(screen, { store, json: opts.json });
+      const result = await applySentinel(
+        await runValidate(screen, { store, json: opts.json }),
+        {
+          command: 'validate',
+          json: opts.json === true,
+          machineReadable: opts.json === true,
+          allowProtocolInjection: opts.json === true,
+        },
+      );
       process.stdout.write(result.output + '\n');
       process.exit(result.exitCode);
     } catch (err) {
@@ -283,15 +316,24 @@ program
           console.error('Cannot pass --from-file with --from-dir. Use one or the other.');
           process.exit(1);
         }
-        const bulkResult = await runPushBulk(opts.fromDir, {
-          store,
-          json: opts.json,
-          force: opts.force,
-          replace: opts.replace === true,
-          author: opts.author,
-          description: opts.description,
-          allowUnversioned: opts.allowUnversioned === true,
-        });
+        const bulkResult = await applySentinel(
+          await runPushBulk(opts.fromDir, {
+            store,
+            json: opts.json,
+            force: opts.force,
+            replace: opts.replace === true,
+            author: opts.author,
+            description: opts.description,
+            allowUnversioned: opts.allowUnversioned === true,
+          }),
+          {
+            command: 'push-bulk',
+            json: opts.json === true,
+            machineReadable: opts.json === true,
+            allowProtocolInjection: opts.json === true,
+            replace: opts.replace === true,
+          },
+        );
         process.stdout.write(bulkResult.output + '\n');
         process.exit(bulkResult.exitCode);
       }
@@ -308,15 +350,24 @@ program
         stdinIsTTY: process.stdin.isTTY === true,
       });
 
-      const result = await runPush(screen, input, {
-        store,
-        json: opts.json,
-        force: opts.force,
-        replace: opts.replace === true,
-        author: opts.author,
-        description: opts.description,
-        allowUnversioned: opts.allowUnversioned === true,
-      });
+      const result = await applySentinel(
+        await runPush(screen, input, {
+          store,
+          json: opts.json,
+          force: opts.force,
+          replace: opts.replace === true,
+          author: opts.author,
+          description: opts.description,
+          allowUnversioned: opts.allowUnversioned === true,
+        }),
+        {
+          command: 'push',
+          json: opts.json === true,
+          machineReadable: opts.json === true,
+          allowProtocolInjection: opts.json === true,
+          replace: opts.replace === true,
+        },
+      );
       process.stdout.write(result.output + '\n');
       process.exit(result.exitCode);
     } catch (err) {
@@ -792,17 +843,25 @@ agent.command('context')
   .action(async (opts) => {
     try {
       const store = opts.fromFile ? undefined : resolveStore(loadConfig({ flags: opts }));
-      const result = await runAgentContextCommand({
-        store,
-        spec: opts.spec,
-        app: opts.app,
-        api: opts.api ? String(opts.api).split(',').map((id) => id.trim()).filter(Boolean) : undefined,
-        fromFile: opts.fromFile,
-        includeScreens: opts.includeScreens === true,
-        target: opts.target,
-        format: opts.json === true ? 'json' : 'markdown',
-        out: opts.out,
-      });
+      const result = await applySentinel(
+        await runAgentContextCommand({
+          store,
+          spec: opts.spec,
+          app: opts.app,
+          api: opts.api ? String(opts.api).split(',').map((id) => id.trim()).filter(Boolean) : undefined,
+          fromFile: opts.fromFile,
+          includeScreens: opts.includeScreens === true,
+          target: opts.target,
+          format: opts.json === true ? 'json' : 'markdown',
+          out: opts.out,
+        }),
+        {
+          command: 'agent-context',
+          json: opts.json === true,
+          machineReadable: opts.json === true,
+          allowProtocolInjection: false,
+        },
+      );
       process.stdout.write(result.output + '\n');
       process.exit(result.exitCode);
     } catch (err) {
@@ -820,12 +879,20 @@ agent.command('init <target>')
       if (!['codex', 'claude', 'all'].includes(target)) {
         throw new Error('agent init target must be codex, claude, or all');
       }
-      const result = await runAgentInitCommand({
-        cwd: process.cwd(),
-        target: target as 'codex' | 'claude' | 'all',
-        dryRun: opts.dryRun === true,
-        json: opts.json === true,
-      });
+      const result = await applySentinel(
+        await runAgentInitCommand({
+          cwd: process.cwd(),
+          target: target as 'codex' | 'claude' | 'all',
+          dryRun: opts.dryRun === true,
+          json: opts.json === true,
+        }),
+        {
+          command: 'agent-init',
+          json: opts.json === true,
+          machineReadable: opts.json === true,
+          allowProtocolInjection: false,
+        },
+      );
       process.stdout.write(result.output + '\n');
       process.exit(result.exitCode);
     } catch (err) {

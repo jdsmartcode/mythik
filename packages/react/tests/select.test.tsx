@@ -26,6 +26,29 @@ describe('Select', () => {
     expect(onChange).toHaveBeenCalledWith('1');
   });
 
+  it('matches numeric current values against string option values', () => {
+    render(React.createElement(Select as any, {
+      value: 2,
+      options: [{ id: '2', nombre: 'Alineamiento' }],
+      labelKey: 'nombre',
+      valueKey: 'id',
+    }));
+
+    expect(screen.getByRole('combobox').textContent).toContain('Alineamiento');
+  });
+
+  it('treats zero as a selected value', () => {
+    render(React.createElement(Select as any, {
+      value: 0,
+      options: [{ id: 0, nombre: 'Sin prioridad' }],
+      labelKey: 'nombre',
+      valueKey: 'id',
+      placeholder: 'Seleccione',
+    }));
+
+    expect(screen.getByRole('combobox').textContent).toContain('Sin prioridad');
+  });
+
   it('renders malformed object options as disabled diagnostics instead of blank clickable rows', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const onChange = vi.fn();

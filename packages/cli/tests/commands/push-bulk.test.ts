@@ -176,4 +176,49 @@ describe('runPushBulk', () => {
     expect(fooVersions[0].author).toBe('jules');
     expect(barVersions[0].author).toBe('jules');
   });
+
+  it('counts no-diff specs as skipped instead of saved', async () => {
+    await writeFile(join(scratchDir, 'foo.json'), JSON.stringify(validSpec));
+    await writeFile(join(scratchDir, 'bar.json'), JSON.stringify(validSpec));
+    const store = new MemoryVersionedSpecStore();
+    await store.saveVersion('foo', validSpec, { author: 'seed', source: 'push' });
+    await store.saveVersion('bar', validSpec, { author: 'seed', source: 'push' });
+
+    const result = await runPushBulk(scratchDir, {
+      store,
+      json: true,
+      force: false,
+      replace: true,
+      author: 'codex',
+    });
+
+    expect(result.exitCode).toBe(0);
+    const parsed = JSON.parse(result.output);
+    expect(parsed.summary).toMatchObject({ total: 2, saved: 0, skipped: 2, rejected: 0 });
+    expect(parsed.results.every((entry: { skipped: boolean }) => entry.skipped === true)).toBe(true);
+    expect(await store.listVersions('foo')).toHaveLength(1);
+    expect(await store.listVersions('bar')).toHaveLength(1);
+  });
+
+  it('includes protocol metadata in bulk JSON output', async () => {
+    await writeFile(join(scratchDir, 'foo.json'), JSON.stringify(validSpec));
+    const store = new MemoryVersionedSpecStore();
+
+    const result = await runPushBulk(scratchDir, {
+      store,
+      json: true,
+      force: false,
+      replace: false,
+      author: 'codex',
+    });
+
+    expect(result.exitCode).toBe(0);
+    const parsed = JSON.parse(result.output);
+    expect(parsed.protocol).toMatchObject({
+      mode: 'strict',
+      operation: 'push-bulk',
+      versioned: true,
+      author: 'codex',
+    });
+  });
 });

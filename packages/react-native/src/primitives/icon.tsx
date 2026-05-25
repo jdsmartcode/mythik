@@ -15,8 +15,9 @@ interface IconProps {
 }
 
 /**
- * Default icon placeholder. Override via plugins.overridePrimitive('icon', ...)
- * to connect Phosphor, Lucide, or any icon library (same pattern as web).
+ * Default icon placeholder. Register an icon renderer with
+ * plugins.setIconRenderer(...) to connect Phosphor, Lucide, or any icon
+ * library while keeping the built-in identity wrapper.
  *
  * Identity-aware: reads t.identity.icons for weight default and container.
  * Spec-level props override identity defaults.
@@ -25,6 +26,9 @@ export function Icon({ name, size = 24, weight, color, style, container, testID,
   const t = useDesignTokens(_tokens);
 
   const resolvedWeight = weight ?? t.identity.icons.weight ?? 'regular';
+  const IconRenderer = (_tokens as Record<string, unknown> | undefined)?._iconRenderer as
+    | React.ComponentType<Record<string, unknown>>
+    | undefined;
 
   const containerShape = container === false ? 'none' : (t.identity.icons.container ?? 'none');
   const containerColorKey = t.identity.icons.containerColor ?? 'primary';
@@ -49,17 +53,26 @@ export function Icon({ name, size = 24, weight, color, style, container, testID,
     [size, color],
   );
 
-  const iconElement = (
-    <View
-      testID={testID}
-      accessible={!!name}
-      accessibilityLabel={name}
-      accessibilityRole="image"
-      style={iconStyle}
-    >
-      <Text style={textStyle} data-weight={resolvedWeight}>{name?.charAt(0) ?? '?'}</Text>
-    </View>
-  );
+  const iconElement = IconRenderer
+    ? React.createElement(IconRenderer, {
+      name,
+      size,
+      weight: resolvedWeight,
+      color: color ?? t.colors.text,
+      style,
+      testID,
+    })
+    : (
+      <View
+        testID={testID}
+        accessible={!!name}
+        accessibilityLabel={name}
+        accessibilityRole="image"
+        style={iconStyle}
+      >
+        <Text style={textStyle} data-weight={resolvedWeight}>{name?.charAt(0) ?? '?'}</Text>
+      </View>
+    );
 
   if (containerShape === 'none') return iconElement;
 

@@ -28,7 +28,7 @@ export interface AgentInitCommandOptions {
 }
 
 async function loadFromFile(file: string): Promise<unknown> {
-  return JSON.parse(await readFile(file, 'utf-8'));
+  return JSON.parse((await readFile(file, 'utf-8')).trim());
 }
 
 async function documentEntry(store: SpecStore, id: string): Promise<AgentContextDocument> {
@@ -107,6 +107,38 @@ export async function runAgentInitCommand(options: AgentInitCommandOptions): Pro
   const files = (options.dryRun === true ? result.planned : result.written).map((file) => `  ${file}`).join('\n');
   return {
     exitCode: 0,
-    output: `${options.dryRun === true ? 'Would write' : 'Wrote'} Mythik agent files:\n${files}`,
+    output: [
+      `${options.dryRun === true ? 'Would write' : 'Wrote'} Mythik agent files:`,
+      files,
+      '',
+      agentProtocolBlock(options.target),
+    ].join('\n'),
   };
+}
+
+function agentProtocolBlock(target: 'codex' | 'claude' | 'all'): string {
+  const author = target === 'all' ? '<agent-name>' : target;
+  const readFiles = target === 'all'
+    ? ['  AGENTS.md', '  CLAUDE.md']
+    : [target === 'codex' ? '  AGENTS.md' : '  CLAUDE.md'];
+
+  return [
+    'Mandatory Mythik Agent Protocol',
+    '',
+    'Existing stored specs are patched, not replaced.',
+    '',
+    'Required loop:',
+    '  mythik manifest <spec-id>',
+    '  mythik elements <spec-id> <target-ids> --toon',
+    `  mythik patch <spec-id> --from-file patch.json --author ${author}`,
+    '  mythik validate <spec-id>',
+    '  verify with history, diff, or Reveal',
+    '',
+    'Read now:',
+    ...readFiles,
+    '  .mythik/agent/protocol.md',
+    '',
+    'Generate current project context when the store is configured:',
+    '  mythik agent context --app <app-id> --include-screens --out .mythik/agent/context.md',
+  ].join('\n');
 }

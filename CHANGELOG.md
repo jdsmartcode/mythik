@@ -2,6 +2,61 @@
 
 All notable public changes to Mythik are documented in this file.
 
+## Unreleased
+
+No changes yet.
+
+## 0.2.1
+
+Post-0.2.0 hardening focused on AI-agent reliability, real app feedback,
+and reusable spec authoring patterns.
+
+### Added
+
+- Added Mythik Sentinel, an advisory CLI guardrail that detects fresh
+  agent sessions and repeated full-replacement intent, then surfaces
+  machine-readable `protocol.warnings` so agents can realign to the
+  canonical `manifest -> elements -> patch -> validate` workflow.
+- Added no-diff skipping for identical `push --replace` writes so agents
+  do not create needless new versions when a full-spec replacement is
+  byte-equivalent after canonicalization.
+- Added framework URL resolution through `apiBaseUrl` / URL resolver
+  plumbing across runtime fetch surfaces, including dispatcher actions,
+  data sources, editor saves, framework fetch, React hosts, and React
+  Native hosts.
+- Added repeat layout support so repeated children can be arranged through
+  framework-managed layout instead of each screen manually wrapping repeated
+  items.
+- Added interactive text behavior so text elements can participate in
+  click and keyboard activation workflows when an action is attached.
+
+### Changed
+
+- Hardened API/auth URL handling around resolved absolute URLs: guards see
+  the resolved URL, invalid base URLs fail early, and bearer propagation is
+  constrained to the configured trusted origin/domain contract.
+- Unified host icon rendering so web and React Native hosts can register a
+  renderer once and have icons resolve consistently across primitives and
+  action-driven UI such as notifications.
+- Tightened primitive prop validation so invalid prop values are rejected
+  by the framework contract instead of drifting into renderer-specific
+  behavior.
+- Clarified docs and the compiled LLM wiki for reusable styling: variants
+  are for visual slots, while prop-bearing patterns such as table
+  `headerStyle` / `rowStyle`, `columns`, actions, and composed chips should
+  use templates or custom elements.
+
+### Fixed
+
+- Fixed contract URL template extraction for leading path parameters so
+  contract generation preserves parameterized routes correctly.
+- Fixed React DOM output so internal renderer props such as `_tokens` do
+  not leak onto rendered `stack` DOM nodes.
+- Fixed React Native select option matching so numeric and boolean option
+  values normalize consistently.
+- Fixed React Native notification icons so notifications created from
+  actions render through the host icon pipeline.
+
 ## 0.2.0
 
 Release focused on agent-safe Mythik editing. This release introduces the

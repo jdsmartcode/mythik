@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { runPush } from '../../src/commands/push.js';
-import { MemorySpecStore } from 'mythik';
+import { MemorySpecStore, MemoryVersionedSpecStore } from 'mythik';
 import type { Spec } from 'mythik';
 
 const validSpec: Spec = {
@@ -115,6 +115,64 @@ describe('runPush — existing screen', () => {
     expect(parsed.errors.length).toBeGreaterThan(0);
     const loaded = await store.load('login');
     expect(loaded).toEqual(invalidSpec);
+  });
+
+  it('skips no-diff replacement without creating a new version', async () => {
+    const store = new MemoryVersionedSpecStore();
+    await store.saveVersion('login', validSpec, { author: 'seed', source: 'push' });
+
+    const result = await runPush('login', JSON.stringify(validSpec), {
+      store,
+      json: true,
+      force: false,
+      replace: true,
+      author: 'codex',
+    });
+
+    expect(result.exitCode).toBe(0);
+    const parsed = JSON.parse(result.output);
+    expect(parsed).toMatchObject({
+      success: true,
+      created: false,
+      skipped: true,
+      skipReason: 'no-diff',
+    });
+    expect(await store.listVersions('login')).toHaveLength(1);
+  });
+
+  it('returns replacement metadata for explicit full replacement', async () => {
+    const store = new MemorySpecStore({ 'login': invalidSpec });
+
+    const result = await runPush('login', JSON.stringify(validSpec), {
+      store,
+      json: true,
+      force: false,
+      replace: true,
+      allowUnversioned: true,
+    });
+
+    expect(result.exitCode).toBe(0);
+    const parsed = JSON.parse(result.output);
+    expect(parsed.skipped).toBe(false);
+    expect(parsed.protocol.replacement).toEqual({ kind: 'full', existing: true, bulk: false });
+    expect(parsed.protocol.warnings[0].code).toBe('MYTHIK_AGENT_FULL_REPLACEMENT');
+  });
+
+  it('does not turn identical invalid existing specs into no-diff success without force', async () => {
+    const store = new MemorySpecStore({ 'login': invalidSpec });
+
+    const result = await runPush('login', JSON.stringify(invalidSpec), {
+      store,
+      json: true,
+      force: false,
+      replace: true,
+      allowUnversioned: true,
+    });
+
+    expect(result.exitCode).toBe(1);
+    const parsed = JSON.parse(result.output);
+    expect(parsed.skipped).toBeUndefined();
+    expect(parsed.skipReason).toBeUndefined();
   });
 });
 

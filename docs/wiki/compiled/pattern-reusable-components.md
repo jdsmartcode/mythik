@@ -15,6 +15,7 @@ style blocks.**
 | Need | Pick |
 |---|---|
 | Same primitive type, different style set | `tokens.components.{type}.{variant}` |
+| Primitive style plus repeated primitive props such as table `headerStyle` / `rowStyle` | `appSpec.templates` |
 | Composite (custom type wrapping primitive + children slot) | `appSpec.templates` |
 | Style varies by state (hover/active/focus) | Variants (built-in state slots) |
 | Parametrized via props + children | Templates (with `$prop` + `$children`) |
@@ -37,6 +38,21 @@ breaks DRY, makes updates O(N).
 
 See [[@antipattern-style-block-duplication]].
 
+## Boundary: style reuse vs prop-bearing reuse
+
+Variants cover primitive visual slots only: `style`, `hover`, `active`,
+`focus`, `transition`, and `animations`. Do not use variants for table
+`headerStyle`, table `rowStyle`, `columns`, `onRowClick`, action bindings,
+or composed children.
+
+Use both mechanisms together when needed:
+
+- `tokens.components.box.tableCard` for a repeated table panel shell.
+- `appSpec.templates.ops-table` for the table itself, including shared
+  `headerStyle` / `rowStyle` and `$prop` pass-through.
+- static `touchable` / `text` variants for filter chip shell and label
+  style, with active `$state` / `$item` styling kept on the actual elements.
+
 ## Right approach — extract once
 
 ```json
@@ -45,6 +61,20 @@ See [[@antipattern-style-block-duplication]].
 
 // both screens
 { "type": "button-pulse-cta", "props": { "label": "..." } }
+```
+
+For repeated table chrome:
+
+```json
+// appSpec tokens once
+{ "tokens": { "components": { "box": { "tableCard": { "style": { "...": "..." } } } } } }
+
+// appSpec template once
+{ "templates": { "ops-table": { "type": "table", "props": { "headerStyle": { "...": "..." }, "rowStyle": { "...": "..." }, "columns": { "$prop": "columns" }, "data": { "$prop": "data" } } } } }
+
+// each screen
+{ "type": "box", "props": { "variant": "tableCard" }, "children": ["orders-table"] }
+{ "type": "ops-table", "props": { "data": { "$state": "/orders" }, "columns": [...] } }
 ```
 
 ## Animations cascade across BOTH mechanisms

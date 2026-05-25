@@ -2,6 +2,7 @@ import { scanDeps } from '../renderer/deps.js';
 import type { StateStore } from '../state/store.js';
 import type { Resolver } from '../expressions/resolver.js';
 import type { ActionDefinition, DataSourceConfig } from '../types.js';
+import type { UrlGuard } from '../security/url-whitelist.js';
 
 export interface DataSourcesEngineConfig {
   store: StateStore;
@@ -9,6 +10,9 @@ export interface DataSourcesEngineConfig {
   dataSources: Record<string, DataSourceConfig>;
   /** Override for testing — defaults to global fetch. */
   fetcher?: (url: string, options?: RequestInit) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }>;
+  /** Resolves framework-owned request URLs before guards and fetch calls. */
+  urlResolver?: (url: string) => string;
+  urlGuard?: UrlGuard;
   observer?: DataSourcesObserver;
 }
 
@@ -144,6 +148,7 @@ export function createDataSourcesEngine(config: DataSourcesEngineConfig): DataSo
       }
 
       const fullUrl = resolvedUrl + queryString;
+      const requestUrl = config.urlResolver ? config.urlResolver(fullUrl) : fullUrl;
 
       // Resolve headers
       const options: RequestInit = {
@@ -154,8 +159,9 @@ export function createDataSourcesEngine(config: DataSourcesEngineConfig): DataSo
         options.headers = resolver.resolve(ds.headers) as Record<string, string>;
       }
       emit({ id, target, status: 'start', method: String(options.method ?? 'GET') });
+      config.urlGuard?.assertAllowed(requestUrl);
 
-      const response = await fetcher(fullUrl, options);
+      const response = await fetcher(requestUrl, options);
 
       if (!response.ok) {
         store.set(`/${loadingPath}`, false);

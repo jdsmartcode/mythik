@@ -117,6 +117,31 @@ describe('Prop name validation', () => {
     expect(result.warnings ?? []).toEqual([]);
   });
 
+  it('accepts box surface card and modal', () => {
+    const result = validateSpec({
+      root: 'card',
+      elements: {
+        card: { type: 'box', props: { surface: 'card' } },
+        modal: { type: 'box', props: { surface: 'modal' } },
+      },
+    }, context);
+
+    expect((result.warnings ?? []).some((warning) => warning.message.includes('surface'))).toBe(false);
+    expect(result.errors).toEqual([]);
+  });
+
+  it('rejects invalid box surface values', () => {
+    const result = validateSpec({
+      root: 'card',
+      elements: {
+        card: { type: 'box', props: { surface: 'panel' } },
+      },
+    }, context);
+
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((error) => error.path === '/elements/card/props/surface')).toBe(true);
+  });
+
   it('unknown prop without close match has no suggestedFixes', () => {
     const spec = {
       root: 'field',
@@ -318,6 +343,53 @@ describe('Table column prop validation', () => {
 
     const colWarnings = (result.warnings ?? []).filter(w => w.message.includes('column prop'));
     expect(colWarnings).toEqual([]);
+  });
+});
+
+describe('Repeat layout validation', () => {
+  function validateRepeatLayout(layout: unknown) {
+    return validateSpec({
+      root: 'items',
+      elements: {
+        items: {
+          type: 'stack',
+          repeat: {
+            statePath: '/items',
+            layout,
+          },
+          children: ['item'],
+        },
+        item: { type: 'text', props: { content: 'Item' } },
+      },
+    });
+  }
+
+  it('rejects invalid repeat layout direction', () => {
+    const result = validateRepeatLayout({ direction: 'sideways' });
+
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((error) => error.path === '/elements/items/repeat/layout/direction')).toBe(true);
+  });
+
+  it('rejects invalid repeat layout wrap', () => {
+    const result = validateRepeatLayout({ wrap: 'yes' });
+
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((error) => error.path === '/elements/items/repeat/layout/wrap')).toBe(true);
+  });
+
+  it('rejects invalid repeat layout gap', () => {
+    const result = validateRepeatLayout({ gap: '8px' });
+
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((error) => error.path === '/elements/items/repeat/layout/gap')).toBe(true);
+  });
+
+  it('rejects non-object repeat layout', () => {
+    const result = validateRepeatLayout('horizontal');
+
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((error) => error.path === '/elements/items/repeat/layout')).toBe(true);
   });
 });
 

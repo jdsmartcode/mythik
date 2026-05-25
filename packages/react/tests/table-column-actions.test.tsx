@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen, act, fireEvent, waitFor } from '@testing-library/react';
+import { createMythik } from 'mythik';
 import { MythikRenderer } from '../src/MythikRenderer.js';
 import type { Spec } from 'mythik';
+import { registerReactPrimitives } from '../src/primitives/index.js';
 
 const buildSpec = (): Spec => ({
   root: 'page',
@@ -87,5 +89,24 @@ describe('Table column action — press-time $state resolution (v49 Item D)', ()
     await waitFor(() => {
       expect(screen.getByText('lastClicked: row-b')).toBeTruthy();
     });
+  });
+
+  it('renders table action icons through setIconRenderer without overridePrimitive', async () => {
+    function TestIcon({ name }: { name?: string }) {
+      return <span data-testid="registered-icon">{name}</span>;
+    }
+
+    const instance = createMythik();
+    registerReactPrimitives(instance.plugins);
+    instance.plugins.setIconRenderer(TestIcon);
+    instance.applyPlugins();
+    instance.store.set('/items', initialState.items);
+
+    render(<MythikRenderer spec={buildSpec()} instance={instance} />);
+
+    await waitFor(() => {
+      expect(screen.getAllByTestId('registered-icon').length).toBeGreaterThan(0);
+    });
+    expect(screen.getAllByTestId('registered-icon')[0].textContent).toBe('pencil-simple');
   });
 });

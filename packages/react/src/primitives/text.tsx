@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, KeyboardEvent, MouseEvent, MouseEventHandler } from 'react';
 import { resolveTypographyHierarchy, resolveTextDecorations, resolveLabelStyle } from 'mythik';
 import { useDesignTokens } from './use-design-tokens.js';
 
@@ -8,6 +8,7 @@ interface TextProps {
   style?: CSSProperties;
   className?: string;
   _tokens?: Record<string, unknown>;
+  onClick?: MouseEventHandler<HTMLElement>;
 }
 
 const VARIANT_TAGS = {
@@ -18,7 +19,7 @@ const VARIANT_TAGS = {
   mono: 'code',
 } as const;
 
-export function Text({ content, variant = 'body', style, className, _tokens }: TextProps) {
+export function Text({ content, variant = 'body', style, className, _tokens, onClick }: TextProps) {
   const t = useDesignTokens(_tokens);
   const Tag = VARIANT_TAGS[variant] ?? 'p';
   const ls = t.typography.letterSpacing ? `${t.typography.letterSpacing}em` : undefined;
@@ -75,6 +76,32 @@ export function Text({ content, variant = 'body', style, className, _tokens }: T
         width: 'fit-content',
       }
     : {};
+  const interactiveProps = onClick
+    ? {
+        onClick,
+        role: 'button',
+        tabIndex: 0,
+        onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            onClick(event as unknown as MouseEvent<HTMLElement>);
+          }
+        },
+      }
+    : {};
 
-  return <Tag style={{ ...variantStyles[variant], ...gradientStyle, ...style }} className={className}>{content}</Tag>;
+  return (
+    <Tag
+      {...interactiveProps}
+      style={{
+        ...variantStyles[variant],
+        ...gradientStyle,
+        ...(onClick ? { cursor: 'pointer' } : {}),
+        ...style,
+      }}
+      className={className}
+    >
+      {content}
+    </Tag>
+  );
 }

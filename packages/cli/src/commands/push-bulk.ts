@@ -1,9 +1,10 @@
-import type { SpecStore } from 'mythik';
+import type { SpecStore, VersionedSpecStore } from 'mythik';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, basename, extname } from 'node:path';
 import { runPush } from './push.js';
 import { formatSuccess, formatError, formatJson, formatWarning } from '../output.js';
 import type { CommandResult } from './manifest.js';
+import { protocolMetadata } from './protocol.js';
 
 export interface PushBulkOptions {
   store: SpecStore;
@@ -22,11 +23,14 @@ interface BulkResultEntry {
   warnings: { path?: string; message: string }[];
   elementCount: number;
   created: boolean;
+  skipped: boolean;
+  skipReason?: 'no-diff';
 }
 
 interface BulkSummary {
   total: number;
   saved: number;
+  skipped: number;
   rejected: number;
   warningsCount: number;
 }
@@ -69,6 +73,7 @@ export async function runPushBulk(dirPath: string, options: PushBulkOptions): Pr
         warnings: [],
         elementCount: 0,
         created: false,
+        skipped: false,
       });
       continue;
     }
@@ -91,6 +96,8 @@ export async function runPushBulk(dirPath: string, options: PushBulkOptions): Pr
       error?: { code?: string; message?: string };
       elementCount?: number;
       created?: boolean;
+      skipped?: boolean;
+      skipReason?: 'no-diff';
     };
     try {
       parsed = JSON.parse(pushResult.output);
@@ -119,12 +126,17 @@ export async function runPushBulk(dirPath: string, options: PushBulkOptions): Pr
       warnings: [...validationAsWarnings, ...warnMessages],
       elementCount: parsed.elementCount ?? 0,
       created: parsed.created ?? false,
+      skipped: parsed.skipped === true,
+      skipReason: parsed.skipReason,
     });
   }
 
+  const skipped = results.filter((r) => r.success && r.skipped === true).length;
+  const saved = results.filter((r) => r.success && r.skipped !== true).length;
   const summary: BulkSummary = {
     total: results.length,
-    saved: results.filter((r) => r.success).length,
+    saved,
+    skipped,
     rejected: results.filter((r) => !r.success).length,
     warningsCount: results.filter((r) => r.warnings.length > 0).length,
   };
@@ -132,14 +144,22 @@ export async function runPushBulk(dirPath: string, options: PushBulkOptions): Pr
   const exitCode = summary.rejected > 0 ? 1 : 0;
 
   if (options.json) {
-    const body: BulkResult = { summary, results };
+    const isVersioned = 'saveVersion' in options.store
+      && typeof (options.store as VersionedSpecStore).saveVersion === 'function';
+    const body: BulkResult & ReturnType<typeof protocolMetadata> = {
+      summary,
+      results,
+      ...protocolMetadata('push-bulk', options, isVersioned && Boolean(options.author)),
+    };
     return { output: formatJson(body), exitCode };
   }
 
   // Text output
   const lines: string[] = [];
   for (const r of results) {
-    if (r.success && r.warnings.length === 0) {
+    if (r.success && r.skipped === true) {
+      lines.push(formatSuccess(`${r.id} (skipped - no changes detected)`));
+    } else if (r.success && r.warnings.length === 0) {
       lines.push(formatSuccess(`${r.id} (${r.elementCount} elements, ${r.created ? 'new' : 'overwritten'})`));
     } else if (r.success && r.warnings.length > 0) {
       lines.push(
@@ -156,6 +176,7 @@ export async function runPushBulk(dirPath: string, options: PushBulkOptions): Pr
   lines.push('');
   const summaryParts: string[] = [];
   summaryParts.push(`${summary.saved} saved${summary.warningsCount > 0 ? ` (${summary.warningsCount} with warnings)` : ''}`);
+  if (summary.skipped > 0) summaryParts.push(`${summary.skipped} skipped`);
   if (summary.rejected > 0) summaryParts.push(`${summary.rejected} rejected`);
   lines.push(`${summary.total} specs processed: ${summaryParts.join(', ')}`);
 

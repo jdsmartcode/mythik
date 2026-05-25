@@ -14,20 +14,47 @@ export interface AgentProtocolOptions {
   allowUnversioned?: boolean;
 }
 
+export type AgentProtocolOperation =
+  | 'push'
+  | 'patch'
+  | 'push-bulk'
+  | 'agent-init'
+  | 'agent-context';
+
+export interface AgentProtocolWarning {
+  code: string;
+  message: string;
+  command?: string;
+}
+
+export interface AgentProtocolReplacement {
+  kind: 'full' | 'bulk-full';
+  existing: boolean;
+  bulk: boolean;
+}
+
+export interface AgentProtocolMetadataExtras {
+  warnings?: AgentProtocolWarning[];
+  replacement?: AgentProtocolReplacement;
+}
+
 export interface AgentProtocolMetadata {
   protocol: {
     mode: 'strict';
-    operation: 'push' | 'patch';
+    operation: AgentProtocolOperation;
     versioned: boolean;
     author?: string;
     allowUnversioned: boolean;
+    warnings?: AgentProtocolWarning[];
+    replacement?: AgentProtocolReplacement;
   };
 }
 
 export function protocolMetadata(
-  operation: 'push' | 'patch',
+  operation: AgentProtocolOperation,
   options: AgentProtocolOptions,
   versioned: boolean,
+  extras: AgentProtocolMetadataExtras = {},
 ): AgentProtocolMetadata {
   return {
     protocol: {
@@ -36,6 +63,8 @@ export function protocolMetadata(
       versioned,
       ...(options.author ? { author: options.author } : {}),
       allowUnversioned: options.allowUnversioned === true,
+      ...(extras.warnings && extras.warnings.length > 0 ? { warnings: extras.warnings } : {}),
+      ...(extras.replacement ? { replacement: extras.replacement } : {}),
     },
   };
 }

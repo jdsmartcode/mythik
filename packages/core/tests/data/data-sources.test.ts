@@ -910,6 +910,66 @@ describe('DataSourcesEngine', () => {
       const secondUrl = fetcher.mock.calls[1][0] as string;
       expect(secondUrl).toContain('https://v2.example.com/tasks');
     });
+
+    it('resolves relative dataSource URLs before guards and fetch', async () => {
+      store = createStateStore({});
+      resolver = createTestResolver(store);
+      const fetcher = mockFetcher([{ id: 1 }]);
+      const assertAllowed = vi.fn();
+
+      const engine = createDataSourcesEngine({
+        store,
+        resolver,
+        fetcher,
+        urlResolver: (url) => new URL(url, 'http://localhost:3010').toString(),
+        urlGuard: { isAllowed: () => true, assertAllowed },
+        dataSources: {
+          tasks: {
+            url: '/api/tasks',
+            target: '/tasks',
+          },
+        },
+      });
+
+      engine.mount();
+      await vi.runAllTimersAsync();
+
+      expect(assertAllowed).toHaveBeenCalledWith('http://localhost:3010/api/tasks');
+      expect(fetcher).toHaveBeenCalledWith(
+        'http://localhost:3010/api/tasks',
+        expect.objectContaining({ method: 'GET' }),
+      );
+      expect(store.get('/tasks')).toEqual([{ id: 1 }]);
+    });
+
+    it('resolves reactive dataSource URLs after query string construction', async () => {
+      store = createStateStore({ filter: { status: 'active' } });
+      resolver = createTestResolver(store);
+      const fetcher = mockFetcher([]);
+
+      const engine = createDataSourcesEngine({
+        store,
+        resolver,
+        fetcher,
+        urlResolver: (url) => new URL(url, 'http://localhost:3010').toString(),
+        dataSources: {
+          tasks: {
+            url: '/api/tasks',
+            target: '/tasks',
+            trigger: 'auto',
+            params: { status: { $state: '/filter/status' } },
+          },
+        },
+      });
+
+      engine.mount();
+      await vi.runAllTimersAsync();
+      store.set('/filter/status', 'done');
+      await vi.runAllTimersAsync();
+
+      expect(fetcher.mock.calls[0][0]).toBe('http://localhost:3010/api/tasks?status=active');
+      expect(fetcher.mock.calls[1][0]).toBe('http://localhost:3010/api/tasks?status=done');
+    });
   });
 
   // ─── v49 Item E: skip-on-undefined-URL-deps + deferred state + unmount-safe refresh ───

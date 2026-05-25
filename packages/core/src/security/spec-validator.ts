@@ -438,6 +438,46 @@ function walkForRowLiteral(value: unknown, jsonPath: string, warnings: Validatio
   }
 }
 
+function validateRepeatLayout(elementId: string, repeat: unknown, errors: ValidationError[]): void {
+  if (!repeat || typeof repeat !== 'object' || Array.isArray(repeat)) return;
+
+  const layout = (repeat as Record<string, unknown>).layout;
+  if (layout === undefined) return;
+
+  const layoutPath = `/elements/${elementId}/repeat/layout`;
+  if (!layout || typeof layout !== 'object' || Array.isArray(layout)) {
+    errors.push({
+      message: `Element "${elementId}": repeat.layout must be an object`,
+      elementId,
+      path: layoutPath,
+    });
+    return;
+  }
+
+  const config = layout as Record<string, unknown>;
+  if (config.direction !== undefined && config.direction !== 'vertical' && config.direction !== 'horizontal') {
+    errors.push({
+      message: `Element "${elementId}": repeat.layout.direction must be "vertical" or "horizontal"`,
+      elementId,
+      path: `${layoutPath}/direction`,
+    });
+  }
+  if (config.gap !== undefined && typeof config.gap !== 'number') {
+    errors.push({
+      message: `Element "${elementId}": repeat.layout.gap must be a number`,
+      elementId,
+      path: `${layoutPath}/gap`,
+    });
+  }
+  if (config.wrap !== undefined && typeof config.wrap !== 'boolean') {
+    errors.push({
+      message: `Element "${elementId}": repeat.layout.wrap must be boolean`,
+      elementId,
+      path: `${layoutPath}/wrap`,
+    });
+  }
+}
+
 /**
  * Validates a Spec structure before rendering.
  * With primitiveRegistry: also validates primitive types, expressions, and action params.
@@ -614,6 +654,27 @@ export function validateSpec(spec: unknown, context: ValidationContext = {}): Sp
             }
           }
         }
+
+        const propValueRules = context.propSchemas[el.type as string]?.propValues ?? {};
+        for (const [propName, rule] of Object.entries(propValueRules)) {
+          const value = (el.props as Record<string, unknown>)[propName];
+          if (value === undefined) continue;
+          if (value && typeof value === 'object') continue;
+          if (rule.enum && !rule.enum.includes(String(value))) {
+            errors.push({
+              message: `Element "${id}": invalid value "${String(value)}" for prop "${propName}" on type "${el.type}". Expected one of: ${rule.enum.join(', ')}`,
+              elementId: id,
+              path: `/elements/${id}/props/${propName}`,
+            });
+          }
+          if (rule.type && typeof value !== rule.type) {
+            errors.push({
+              message: `Element "${id}": prop "${propName}" on type "${el.type}" must be ${rule.type}`,
+              elementId: id,
+              path: `/elements/${id}/props/${propName}`,
+            });
+          }
+        }
       }
 
       // Validate table column props
@@ -687,6 +748,7 @@ export function validateSpec(spec: unknown, context: ValidationContext = {}): Sp
       if (!repeat.statePath && !repeat.source && !repeat.count) {
         errors.push({ message: `Element "${id}": "repeat" must have "statePath", "source", or "count"`, elementId: id, path: `/elements/${id}/repeat` });
       }
+      validateRepeatLayout(id, el.repeat, errors);
     }
 
     if (context.cssHoverTypes && el.type && typeof el.type === 'string') {

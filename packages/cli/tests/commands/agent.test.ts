@@ -1,5 +1,5 @@
 import { MemorySpecStore } from 'mythik';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -95,6 +95,25 @@ describe('runAgentContextCommand', () => {
     }
   });
 
+  it('reads from-file documents that include a UTF-8 BOM', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'mythik-agent-context-bom-'));
+    try {
+      const file = join(dir, 'screen.json');
+      await writeFile(file, `\uFEFF${JSON.stringify(screen)}`, 'utf-8');
+
+      const result = await runAgentContextCommand({
+        fromFile: file,
+        target: 'generic',
+        format: 'markdown',
+      });
+
+      expect(result.exitCode).toBe(0);
+      expect(result.output).toContain('screen.json (screen)');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
   it('supports dry-run agent init output', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'mythik-agent-command-'));
     try {
@@ -105,6 +124,46 @@ describe('runAgentContextCommand', () => {
       expect(parsed.planned).toContain(join(dir, 'AGENTS.md'));
       expect(parsed.planned).toContain(join(dir, 'CLAUDE.md'));
       expect(parsed.written).toEqual([]);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('agent init prints mandatory protocol for claude', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'mythik-agent-init-output-'));
+    try {
+      const result = await runAgentInitCommand({ cwd: dir, target: 'claude' });
+
+      expect(result.exitCode).toBe(0);
+      expect(result.output).toContain('Mandatory Mythik Agent Protocol');
+      expect(result.output).toContain('mythik patch <spec-id> --from-file patch.json --author claude');
+      expect(result.output).toContain('Read now:');
+      expect(result.output).toContain('CLAUDE.md');
+      expect(result.output).toContain('.mythik/agent/protocol.md');
+      expect(result.output).toContain('Generate current project context when the store is configured');
+      expect(result.output).toContain('mythik agent context --app <app-id> --include-screens --out .mythik/agent/context.md');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('agent init uses codex as the author example for codex target', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'mythik-agent-init-codex-output-'));
+    try {
+      const result = await runAgentInitCommand({ cwd: dir, target: 'codex' });
+      expect(result.output).toContain('--author codex');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('agent init all lists both adapter instruction files', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'mythik-agent-init-all-output-'));
+    try {
+      const result = await runAgentInitCommand({ cwd: dir, target: 'all' });
+      expect(result.output).toContain('--author <agent-name>');
+      expect(result.output).toContain('AGENTS.md');
+      expect(result.output).toContain('CLAUDE.md');
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

@@ -297,4 +297,40 @@ describe('runContract', () => {
     const warning = result.findings.find(f => f.rule === 'contract');
     expect(warning).toBeUndefined();
   });
+
+  it('matches endpoints when screen URLs use a templated API base', () => {
+    const screens = {
+      orders: {
+        root: 'page',
+        initialActions: [
+          {
+            action: 'fetch',
+            params: {
+              url: { '$template': '${/config/apiUrl}/api/orders/${/form/id}' },
+              method: 'GET',
+              target: '/order',
+            },
+          },
+        ],
+        elements: { page: { type: 'box' } },
+      },
+    };
+    const apis = [{
+      id: 'api',
+      spec: {
+        type: 'api',
+        endpoints: {
+          orderDetail: { path: '/api/orders/:id', method: 'GET', handler: 'order-detail' },
+        },
+      },
+    }];
+
+    const result = runContract({
+      screens: screens as Record<string, Record<string, unknown>>,
+      apis,
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.findings.filter((finding) => finding.rule === 'endpoints-exist')).toHaveLength(0);
+  });
 });

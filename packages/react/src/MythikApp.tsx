@@ -41,6 +41,8 @@ interface MythikAppProps {
   exportAdapters?: Record<string, ExportAdapter>;
   /** Fetch implementation used by runtime actions such as editorSave when auth framework fetch is not configured. */
   fetcher?: (url: string, options?: RequestInit) => Promise<Response>;
+  /** Base URL used to resolve relative runtime fetch/dataSource/editorSave URLs. */
+  apiBaseUrl?: string;
   /** Opt-in local Reveal runtime context for AI-assisted diagnosis. */
   reveal?: ReactRevealConfig;
 }
@@ -54,11 +56,12 @@ interface PendingAppCleanup {
 }
 
 /** Renders the login screen fullscreen (no app layout) while user is not authenticated */
-function LoginScreenLoader({ screenId, specStore, svc, fetcherFn, storage, storageConfig, exportAdapters, reveal }: {
+function LoginScreenLoader({ screenId, specStore, svc, fetcherFn, urlResolver, storage, storageConfig, exportAdapters, reveal }: {
   screenId: string;
   specStore: SpecStore;
   svc: MythikInstance;
   fetcherFn?: ((url: string, options?: RequestInit) => Promise<Response>);
+  urlResolver?: (url: string) => string;
   storage?: StorageAdapter;
   storageConfig?: StorageAdapterConfig;
   exportAdapters?: Record<string, ExportAdapter>;
@@ -82,7 +85,7 @@ function LoginScreenLoader({ screenId, specStore, svc, fetcherFn, storage, stora
     );
   }
 
-  return React.createElement(MythikRenderer, { spec, instance: svc, fetcher: fetcherFn, storage, storageConfig, exportAdapters, reveal, screenId });
+  return React.createElement(MythikRenderer, { spec, instance: svc, fetcher: fetcherFn, urlResolver, storage, storageConfig, exportAdapters, reveal, screenId });
 }
 
 /**
@@ -119,8 +122,35 @@ export function createAuthSpecStore(
   };
 }
 
-export function MythikApp({ appSpec, specStore, onPlugins, security, auth, storage, storageConfig, exportAdapters, fetcher, reveal }: MythikAppProps) {
-  const { svc, appEngine, authEngine, fetcherFn, unsubAuth, unsubTokenRef } = React.useMemo(() => {
+function originFromHttpUrl(url: string | undefined, label = 'apiBaseUrl'): string | undefined {
+  if (!url) return undefined;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error(`${label} must be a valid http(s) URL`);
+  }
+  if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || !parsed.hostname) {
+    throw new Error(`${label} must be a valid http(s) URL`);
+  }
+  return parsed.origin;
+}
+
+function fetchInputToString(input: RequestInfo | URL): string {
+  if (typeof input === 'string') return input;
+  if (input instanceof URL) return input.toString();
+  return input.url;
+}
+
+function createHostFetch(fetcher: MythikAppProps['fetcher']): typeof globalThis.fetch | undefined {
+  if (!fetcher) return globalThis.fetch?.bind(globalThis);
+  return (input, init) => fetcher(fetchInputToString(input), init);
+}
+
+export function MythikApp({ appSpec, specStore, onPlugins, security, auth, storage, storageConfig, exportAdapters, fetcher, apiBaseUrl, reveal }: MythikAppProps) {
+  const { svc, appEngine, authEngine, fetcherFn, urlResolver, unsubAuth, unsubTokenRef } = React.useMemo(() => {
+    const apiBaseOrigin = originFromHttpUrl(apiBaseUrl);
+    const rawBaseFetch = createHostFetch(fetcher);
     // 1. Create MythikInstance with tokens/state from AppSpec
     const instance = createMythik({
       initialState: appSpec.sharedState ?? {},
@@ -204,11 +234,14 @@ export function MythikApp({ appSpec, specStore, onPlugins, security, auth, stora
 
       // Build framework fetch interceptor chain
       const interceptors: FetchInterceptor[] = [];
+      const effectiveAuthDomains = authConfig.authDomains ?? [];
+      const effectiveAuthOrigins = effectiveAuthDomains.length === 0 && apiBaseOrigin ? [apiBaseOrigin] : [];
 
       // Auth interceptor (always first — injects Bearer headers)
       interceptors.push(createAuthInterceptor({
         getToken: () => authEng!.getAccessToken(),
-        authDomains: authConfig.authDomains ?? [],
+        authDomains: effectiveAuthDomains,
+        authOrigins: effectiveAuthOrigins,
         onUnauthorized: async (url, options) => {
           // 401 reactive refresh: attempt refresh then retry through framework fetch
           try {
@@ -217,9 +250,9 @@ export function MythikApp({ appSpec, specStore, onPlugins, security, auth, stora
             if (newToken) {
               const headers = { ...(options.headers as Record<string, string> ?? {}) };
               headers['Authorization'] = `Bearer ${newToken}`;
-              // Use raw globalThis.fetch for the retry to avoid re-triggering auth interceptor
+              // Use the raw host fetcher for the retry to avoid re-triggering auth interceptor
               // (the token is already manually injected above)
-              return await globalThis.fetch(url, { ...options, headers });
+              return await rawBaseFetch?.(url, { ...options, headers }) ?? null;
             }
           } catch {
             // Refresh failed — session expired flow handled by AuthEngine
@@ -242,6 +275,8 @@ export function MythikApp({ appSpec, specStore, onPlugins, security, auth, stora
       }
 
       frameworkFetch = createFrameworkFetch({
+        baseUrl: apiBaseUrl,
+        baseFetch: rawBaseFetch,
         interceptors,
       });
 
@@ -292,6 +327,11 @@ export function MythikApp({ appSpec, specStore, onPlugins, security, auth, stora
           await authEng!.refreshSession();
         },
       });
+    } else if (apiBaseUrl || fetcher) {
+      frameworkFetch = createFrameworkFetch({
+        baseUrl: apiBaseUrl,
+        baseFetch: rawBaseFetch,
+      });
     }
 
     // 6. Apply all plugins (primitives + actions including auth)
@@ -330,8 +370,8 @@ export function MythikApp({ appSpec, specStore, onPlugins, security, auth, stora
       });
     }
 
-    return { svc: instance, appEngine: engine, authEngine: authEng, fetcherFn: frameworkFetch?.fetch ?? fetcher, unsubAuth, unsubTokenRef };
-  }, [appSpec, specStore, fetcher]);
+    return { svc: instance, appEngine: engine, authEngine: authEng, fetcherFn: frameworkFetch?.fetch ?? fetcher, urlResolver: frameworkFetch?.resolveUrl, unsubAuth, unsubTokenRef };
+  }, [appSpec, specStore, fetcher, apiBaseUrl]);
 
   // Auth readiness gate — don't render until session restore attempt completes
   const [authReady, setAuthReady] = React.useState(!authEngine); // true if no auth configured
@@ -464,8 +504,8 @@ export function MythikApp({ appSpec, specStore, onPlugins, security, auth, stora
 
   // Provide context and render layout
   const contextValue = React.useMemo(
-    () => ({ appEngine, svc, specStore, fetcher: fetcherFn, onSpecRuntimeMount, reveal }),
-    [appEngine, svc, specStore, fetcherFn, onSpecRuntimeMount, reveal],
+    () => ({ appEngine, svc, specStore, fetcher: fetcherFn, urlResolver, onSpecRuntimeMount, reveal }),
+    [appEngine, svc, specStore, fetcherFn, urlResolver, onSpecRuntimeMount, reveal],
   );
 
   // Show loading spinner while auth session is being restored
@@ -485,7 +525,7 @@ export function MythikApp({ appSpec, specStore, onPlugins, security, auth, stora
     return React.createElement(
       AppContext.Provider,
       { value: contextValue },
-      React.createElement(LoginScreenLoader, { screenId: loginScreenId, specStore, svc, fetcherFn, storage, storageConfig, exportAdapters, reveal }),
+      React.createElement(LoginScreenLoader, { screenId: loginScreenId, specStore, svc, fetcherFn, urlResolver, storage, storageConfig, exportAdapters, reveal }),
     );
   }
 
@@ -496,6 +536,7 @@ export function MythikApp({ appSpec, specStore, onPlugins, security, auth, stora
       spec: layoutSpec,
       instance: svc,
       fetcher: fetcherFn,
+      urlResolver,
       storage,
       storageConfig,
       exportAdapters,

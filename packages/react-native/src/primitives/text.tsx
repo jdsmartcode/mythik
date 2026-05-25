@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
-import { Text as RNText } from 'react-native';
-import type { TextStyle } from 'react-native';
+import { Pressable, Text as RNText } from 'react-native';
+import type { TextStyle, ViewStyle } from 'react-native';
 import { useDesignTokens } from './use-design-tokens.js';
 
 interface TextProps {
@@ -9,10 +9,13 @@ interface TextProps {
   style?: TextStyle;
   _tokens?: Record<string, unknown>;
   testID?: string;
+  onClick?: () => void;
+  onPress?: () => void;
 }
 
-export function Text({ content, variant = 'body', style, _tokens, testID }: TextProps) {
+export function Text({ content, variant = 'body', style, _tokens, testID, onClick, onPress }: TextProps) {
   const t = useDesignTokens(_tokens);
+  const pressHandler = onPress ?? onClick;
 
   const hc = t.identity.headingColor;
   const headingColorRN = hc === 'primary' ? t.colors.primary
@@ -33,12 +36,22 @@ export function Text({ content, variant = 'body', style, _tokens, testID }: Text
     [variant, style, t],
   );
 
+  if (pressHandler) {
+    return (
+      <Pressable
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={typeof content === 'string' ? content : undefined}
+        onPress={pressHandler}
+        style={({ pressed }) => ({ opacity: pressed ? t.opacity.pressed : 1 }) as ViewStyle}
+      >
+        <RNText style={mergedStyle}>{content}</RNText>
+      </Pressable>
+    );
+  }
+
   return (
-    <RNText
-      testID={testID}
-      accessibilityRole={variant === 'heading' ? 'header' : 'text'}
-      style={mergedStyle}
-    >
+    <RNText testID={testID} accessibilityRole={variant === 'heading' ? 'header' : 'text'} style={mergedStyle}>
       {content}
     </RNText>
   );

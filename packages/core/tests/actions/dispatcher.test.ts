@@ -230,6 +230,16 @@ describe('ActionDispatcher', () => {
       expect(notifs[0].message).toBe('Server failed');
     });
 
+    it('stores explicit icon when provided', async () => {
+      const { store, dispatcher, resolve } = setup();
+      await dispatcher.dispatch({
+        action: 'showNotification',
+        params: { message: 'Saved', type: 'success', icon: 'check-circle' },
+      }, resolve);
+      const notifs = store.get('/ui/notifications') as Record<string, unknown>[];
+      expect(notifs[0].icon).toBe('check-circle');
+    });
+
     it('stores custom duration and null duration', async () => {
       const { store, dispatcher, resolve } = setup();
       await dispatcher.dispatch({

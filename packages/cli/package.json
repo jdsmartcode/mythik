@@ -1,6 +1,6 @@
 {
   "name": "mythik-cli",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Command-line and programmatic tooling for validating, patching, versioning, and promoting Mythik JSON-native contracts.",
   "license": "Apache-2.0",
   "type": "module",

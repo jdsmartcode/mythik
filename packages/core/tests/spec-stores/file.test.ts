@@ -41,6 +41,14 @@ describe('FileSpecStore', () => {
     await expect(store.load('nonexistent')).rejects.toThrow();
   });
 
+  it('loads JSON files that include a UTF-8 BOM', async () => {
+    const store = new FileSpecStore({ directory: tmpDir });
+    fs.writeFileSync(path.join(tmpDir, 'bom.json'), `\uFEFF${JSON.stringify(sampleSpec)}`, 'utf-8');
+
+    const loaded = await store.load('bom');
+    expect(loaded).toEqual(sampleSpec);
+  });
+
   it('overwrites existing file on save', async () => {
     const store = new FileSpecStore({ directory: tmpDir });
     await store.save('screen', sampleSpec);

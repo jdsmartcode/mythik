@@ -5,17 +5,32 @@
  *   Engine keeps these raw at render; dispatcher resolves inner $state /
  *   $template at press time. See packages/core/src/renderer/lazy-paths.ts.
  */
+export interface PrimitivePropValueRule {
+  enum?: readonly string[];
+  type?: 'string' | 'number' | 'boolean';
+}
+
 export interface PrimitiveSchema {
   validProps: string[];
+  propValues?: Record<string, PrimitivePropValueRule>;
   lazyActionPaths?: string[];
 }
 
 export const PRIMITIVE_PROP_SCHEMAS: Record<string, PrimitiveSchema> = {
-  box: { validProps: ['style', 'className'] },
+  box: {
+    validProps: ['style', 'className', 'surface'],
+    propValues: { surface: { enum: ['card', 'modal'] } },
+  },
   text: { validProps: ['content', 'variant', 'style', 'className'] },
   image: { validProps: ['src', 'alt', 'aspectRatio', 'placeholder', 'style'] },
   icon: { validProps: ['name', 'size', 'weight', 'color', 'style'] },
-  stack: { validProps: ['direction', 'gap', 'align', 'justify', 'style', 'className'] },
+  stack: {
+    validProps: ['direction', 'gap', 'align', 'justify', 'wrap', 'style', 'className'],
+    propValues: {
+      direction: { enum: ['vertical', 'horizontal'] },
+      wrap: { type: 'boolean' },
+    },
+  },
   grid: { validProps: ['columns', 'rows', 'gap', 'areas', 'style', 'className'] },
   scroll: { validProps: ['direction', 'maxHeight', 'style', 'className'] },
   divider: { validProps: ['direction', 'style'] },

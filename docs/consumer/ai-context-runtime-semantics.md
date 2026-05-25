@@ -14,7 +14,7 @@
 1. 🔴 [`/ui/selectedRow` magic path (§2.1)](#21-uiselectedrow--blocker-1)
 2. 🔴 [CRUD 1-endpoint 3-route auto-generation (§3.1)](#31-crud--one-endpoint-three-routes--blocker-3)
 3. 🟢 [dataSources + derive lifecycle (§5.2 + §5.3)](#52-datasources-lifecycle) — SHIPPED v0.1.0 Item E
-4. 🟢 [authDomains hostname-only matching (§4.1)](#41-authdomains-hostname-only--blocker-5)
+4. 🟢 [`apiBaseUrl` + `authDomains` auth target matching (§4.1)](#41-apibaseurl--authdomains--auth-target-matching)
 
 These five behaviors caused the most source-reading in the 2026-04 consumer-simulation experiment. If you read only one section of this doc, read these.
 
@@ -612,26 +612,35 @@ Implementation: `packages/server/src/server.ts` (search `buildScopeWhereClause` 
 
 ## 4. Matcher Semantics
 
-### 4.1 `authDomains` — hostname-only 🟢 BLOCKER #5
+### 4.1 `apiBaseUrl` + `authDomains` — auth target matching
 
-**Contract:** auth headers (Bearer tokens) are auto-injected on fetch/submitForm requests when the URL's hostname matches any entry in `authDomains`. Port is stripped; only the hostname is compared.
+**Contract:** framework-owned runtime fetches resolve their URL before URL guards, auth interceptors, and fetch execution. When `MythikApp` receives `apiBaseUrl`, relative runtime URLs such as `/api/orders` resolve against that base. With web auth enabled, if `authDomains` is omitted or empty, the exact origin of `apiBaseUrl` (`protocol + host + port`) becomes the default effective auth target for framework-owned requests.
 
-**Matching rules:**
+**Default `apiBaseUrl` auth rule:**
+
+| Host config | Request URL in spec | Effective URL | Bearer token? |
+|---|---|---|---|
+| `apiBaseUrl: "http://localhost:3010"` | `/api/orders` | `http://localhost:3010/api/orders` | yes |
+| `apiBaseUrl: "http://localhost:3010"` | `http://localhost:3010/api/orders` | unchanged | yes |
+| `apiBaseUrl: "http://localhost:3010"` | `http://localhost:5173/api/orders` | unchanged | no |
+| `apiBaseUrl: "http://localhost:3010"` | `https://third-party.example/api` | unchanged | no |
+
+Same-host services on different ports do not inherit the `apiBaseUrl` token. Absolute third-party URLs never inherit that token unless explicitly listed in `authDomains`.
+
+**Explicit `authDomains` rule:** when `authDomains` is provided, it remains hostname-based for absolute `http://` and `https://` URLs. Port is stripped because `new URL(fetchUrl).hostname` excludes the port; subdomain matching is supported.
 
 | `authDomains` entry | Matches | Does NOT match |
 |---|---|---|
 | `"api.example.com"` | `https://api.example.com/...` (any port) | `https://notapi.example.com`, `https://example.com` |
 | `"example.com"` | `https://example.com`, `https://api.example.com`, `https://foo.example.com` (exact + subdomain) | `https://notexample.com` |
 | `"localhost"` | `http://localhost:5173/...`, `http://localhost:3010/...`, `http://localhost/...` | `http://127.0.0.1` |
-| `"localhost:5173"` | nothing (port is stripped from the URL side, but the domain entry literally contains `:5173` which is never the hostname of any URL) | everything |
+| `"localhost:5173"` | nothing (domain entries must be hostnames, not `host:port`) | everything |
 
-**Mechanism:** `new URL(fetchUrl).hostname` comparison. Port stripping is a side-effect of the URL API — `.hostname` excludes the port. Subdomain matching: an entry `"example.com"` matches any URL whose hostname ends with `.example.com` (note the leading dot in the comparison — prevents `"api.com"` from matching `"notapi.com"`).
+**Dev-mode guidance:** prefer `apiBaseUrl` for the app's own backend (`<MythikApp apiBaseUrl="http://localhost:3010" ... />`). If `authDomains` is omitted or empty, Mythik injects Bearer only for that exact `apiBaseUrl` origin. If you provide `authDomains`, the automatic `apiBaseUrl` origin allowlist is disabled; list every trusted absolute host explicitly. Do not add `:port` inside `authDomains[]`.
 
-**Dev-mode guidance:** configure `authDomains: ["localhost"]` (no port). Tokens inject on any localhost port during dev.
+**URL scheme filter:** only `http://` and `https://` URLs are considered for auth injection. `file:`, `data:`, and other schemes never receive auth headers.
 
-**URL scheme filter:** only `http://` and `https://` URLs are considered. Relative paths (`/api/rooms`), `file:`, `data:`, and other schemes return `false` before matching — auth headers are not injected on those requests.
-
-Implementation: `packages/core/src/fetch/interceptors/auth.ts:17-28`.
+Implementation: `packages/core/src/fetch/framework-fetch.ts` (base URL resolution) + `packages/core/src/fetch/interceptors/auth.ts` (auth target matching).
 
 ### 4.2 Contract URL template matching
 
@@ -924,7 +933,7 @@ The `$state` resolves at click time against the just-written `/ui/selectedRow`.
 
 **Root:** §4.1 — matcher uses `parsed.hostname` (strips port). Entry `"localhost:5173"` never matches any URL's hostname (which is just `"localhost"`).
 
-**Solution:** `authDomains: ["localhost"]`. Matches all localhost ports (5173, 3010, etc.).
+**Solution:** prefer `apiBaseUrl: "http://localhost:3010"` on the host app for the app's own backend. If you intentionally need an explicit additional host, use `authDomains: ["localhost"]`, not `["localhost:5173"]`.
 
 ### 7.5 Wiring a reactive data source with a debounced filter
 
@@ -1015,7 +1024,8 @@ Login spec binds input to `/login/email`; `loginBody` maps it to `username` at d
 - `packages/core/src/device/context.ts` — DeviceContext interface
 
 **Fetch + auth:**
-- `packages/core/src/fetch/interceptors/auth.ts:17-28` — authDomains matcher
+- `packages/core/src/fetch/framework-fetch.ts` — `apiBaseUrl` resolution
+- `packages/core/src/fetch/interceptors/auth.ts` — auth target matcher
 
 **Server:**
 - `packages/server/src/server.ts:104-116` — `/api/auth/login` endpoint

@@ -180,7 +180,7 @@ Parametrize via `$prop`. Use `$children` in template's `children` array to slot 
 
 ### When to use `tokens.components.{type}.{variantName}`
 
-Define a reusable style set for a PRIMITIVE (button, input, card) that merges into every element declaring `variant: "name"`. Use for STYLE-ONLY reuse (same type, different visual variant).
+Define a reusable style set for a PRIMITIVE (button, input, card, table root, touchable chip shell) that merges into every element declaring `props.variant: "name"`. Use for STYLE-ONLY reuse (same type, different visual variant).
 
 **Defining a variant:**
 ```json
@@ -209,6 +209,40 @@ Define a reusable style set for a PRIMITIVE (button, input, card) that merges in
 { "type": "button", "props": { "variant": "ctaPulse", "label": "..." } }
 ```
 
+Variants intentionally cover visual slots only: `style`, `hover`, `active`, `focus`, `transition`, and `animations`. They do not carry arbitrary primitive props. If the repeated pattern includes table `headerStyle`/`rowStyle`, `columns`, `onRowClick`, child composition, or action bindings, use a template or custom element instead.
+
+**Data table chrome pattern:** put the panel shell in a `box` variant, then wrap the table in an AppSpec template so the shared `headerStyle`/`rowStyle` lives once.
+
+```json
+{
+  "tokens": {
+    "components": {
+      "box": {
+        "tableCard": { "style": { "padding": 0, "overflow": "hidden" } }
+      }
+    }
+  },
+  "templates": {
+    "ops-table": {
+      "type": "table",
+      "defaults": {
+        "headerStyle": { "minHeight": 44, "background": "#F8FAFC" },
+        "rowStyle": { "base": { "minHeight": 43 }, "hover": { "backgroundColor": "#F8FAFC" } }
+      },
+      "props": {
+        "data": { "$prop": "data" },
+        "columns": { "$prop": "columns" },
+        "onRowClick": { "$prop": "onRowClick" },
+        "headerStyle": { "$prop": "headerStyle" },
+        "rowStyle": { "$prop": "rowStyle" }
+      }
+    }
+  }
+}
+```
+
+**Filter chip pattern:** for chips composed from `touchable` + `text`, define static shell/label variants, then keep active-state `$state`/`$item` color expressions on the actual chip elements. Variants do not evaluate `$state`/`$item`; templates/custom elements are the heavier option when the composition itself should be reusable.
+
 ### Rule: don't duplicate style blocks across specs
 
 If the same rich style object appears in 2+ specs (or 2+ places in same spec), extract to a template or variant. Duplication inflates DB storage, breaks DRY, makes updates O(N).
@@ -236,7 +270,8 @@ If the same rich style object appears in 2+ specs (or 2+ places in same spec), e
 | Situation | Use |
 |---|---|
 | Same primitive type, different style set | `tokens.components.{type}.{variant}` |
-| Composite (custom type wrapping primitive + children slot) | `appSpec.templates` |
+| Primitive style plus repeated primitive props (e.g. table `headerStyle`/`rowStyle`) | `appSpec.templates` |
+| Composite (custom type wrapping primitive + children slot) | `appSpec.templates` or Layer 3 custom element |
 | Style varies by state (hover/active/focus) | Variants (built-in state slots) |
 | Parametrized via props + children | Templates (with `$prop` + `$children`) |
 

@@ -65,6 +65,8 @@ interface MythikRendererProps {
   autoDeviceContext?: boolean;
   /** Override fetch for auth header injection. Passed from MythikApp when auth is configured. */
   fetcher?: (url: string, options?: RequestInit) => Promise<Response>;
+  /** Resolves framework-owned request URLs before guards and fetch calls. */
+  urlResolver?: (url: string) => string;
   /** Storage adapter for file uploads. Enables uploadFile/deleteFile actions. */
   storage?: StorageAdapter;
   /** Global storage limits (allowedTypes, maxSize). */
@@ -177,6 +179,11 @@ class RenderErrorBoundary extends React.Component<RenderErrorBoundaryProps, Rend
 
 /** Create an icon renderer from the plugin system, or undefined if no icon plugin registered */
 function createIconRenderer(svc: MythikInstance): ((name: string, size: number, color: string) => React.ReactNode) | undefined {
+  const registered = svc.plugins.getIconRenderer() as React.ComponentType<Record<string, unknown>> | undefined;
+  if (registered) {
+    return (name: string, size: number, color: string) =>
+      React.createElement(registered, { name, size, color });
+  }
   const iconRenderer = svc.plugins.getPrimitives().get('icon');
   if (!iconRenderer) return undefined;
   return (name: string, size: number, color: string) => {
@@ -813,7 +820,7 @@ function renderNode(
   );
 }
 
-export function MythikRenderer({ spec, config = {}, instance, autoDeviceContext = true, fetcher, storage, storageConfig, exportAdapters, autoSkeleton = true, emitElementIds = false, onSpecRuntimeMount, reveal, revealBridge = true, screenId }: MythikRendererProps) {
+export function MythikRenderer({ spec, config = {}, instance, autoDeviceContext = true, fetcher, urlResolver, storage, storageConfig, exportAdapters, autoSkeleton = true, emitElementIds = false, onSpecRuntimeMount, reveal, revealBridge = true, screenId }: MythikRendererProps) {
   const svc = React.useMemo(() => {
     if (instance) return instance;
     const s = createMythik(config);
@@ -854,13 +861,14 @@ export function MythikRenderer({ spec, config = {}, instance, autoDeviceContext 
       rateLimiter: svc.security?.rateLimiter,
       formEngine,
       fetcher,
+      urlResolver,
       storage,
       storageConfig,
       exportAdapters,
       middleware: revealRuntime ? [revealRuntime.middleware] : undefined,
     });
     return d;
-  }, [svc, formEngine, fetcher, storage, storageConfig, exportAdapters, revealRuntime]);
+  }, [svc, formEngine, fetcher, urlResolver, storage, storageConfig, exportAdapters, revealRuntime]);
 
   // Create transaction engine for optimistic updates
   const txEngine = React.useMemo(() => {
@@ -949,6 +957,7 @@ export function MythikRenderer({ spec, config = {}, instance, autoDeviceContext 
       dispatcher,
       protectionRegistry: svc.protectionRegistry,
       fetcher,
+      urlResolver,
       urlGuard: svc.security?.urlGuard,
       reveal: revealRuntime ? {
         dataSources: {
@@ -968,7 +977,7 @@ export function MythikRenderer({ spec, config = {}, instance, autoDeviceContext 
       onSpecRuntimeMount?.(null);
       runtime.unmount();
     };
-  }, [spec, dispatcher, svc, fetcher, onSpecRuntimeMount, revealRuntime]);
+  }, [spec, dispatcher, svc, fetcher, urlResolver, onSpecRuntimeMount, revealRuntime]);
 
   // Execute initial actions on mount (e.g., fetch data from Supabase)
   React.useEffect(() => {

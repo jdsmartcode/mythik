@@ -217,4 +217,50 @@ describe('extractFetchReferences', () => {
     expect(refs).toHaveLength(1);
     expect(refs[0].path).toBe('/api/items/:param');
   });
+
+  it('extracts paths from full base URL template expressions', () => {
+    const screen = {
+      root: 'page',
+      elements: {
+        page: { type: 'box', children: ['btn'] },
+        btn: {
+          type: 'touchable',
+          on: {
+            press: {
+              action: 'fetch',
+              params: {
+                url: { '$template': '${/config/apiUrl}/api/orders/${/form/id}?status=${/filters/status}' },
+                method: 'PUT',
+                body: { status: { '$state': '/form/status' } },
+              },
+            },
+          },
+        },
+      },
+    };
+
+    const refs = extractFetchReferences('orders', screen);
+
+    expect(refs).toHaveLength(1);
+    expect(refs[0].path).toBe('/api/orders/:param');
+    expect(refs[0].queryParams).toContain('status');
+  });
+
+  it('does not strip path params that are already inside the path', () => {
+    const screen = {
+      root: 'page',
+      dataSources: {
+        order: {
+          url: { '$template': '/api/orders/${/form/id}' },
+          method: 'GET',
+          target: '/order',
+        },
+      },
+      elements: { page: { type: 'box' } },
+    };
+
+    const refs = extractFetchReferences('orders', screen);
+
+    expect(refs[0].path).toBe('/api/orders/:param');
+  });
 });

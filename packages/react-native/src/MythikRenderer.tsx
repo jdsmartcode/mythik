@@ -56,6 +56,8 @@ interface MythikRendererProps {
   autoDeviceContext?: boolean;
   /** Override fetch for auth header injection. */
   fetcher?: (url: string, options?: RequestInit) => Promise<Response>;
+  /** Resolves framework-owned request URLs before guards and fetch calls. */
+  urlResolver?: (url: string) => string;
   /** Enable auto-skeleton loading placeholders. Default: true. */
   autoSkeleton?: boolean;
   /** Opt-in local Reveal runtime context for AI-assisted diagnosis. */
@@ -82,6 +84,11 @@ function ErrorPlaceholder({ elementId, error, exposeErrors }: { elementId: strin
 
 /** Create an icon renderer from the plugin system */
 function createIconRenderer(svc: MythikInstance): ((name: string, size: number, color: string) => React.ReactNode) | undefined {
+  const registered = svc.plugins.getIconRenderer() as React.ComponentType<Record<string, unknown>> | undefined;
+  if (registered) {
+    return (name: string, size: number, color: string) =>
+      React.createElement(registered, { name, size, color });
+  }
   const iconRenderer = svc.plugins.getPrimitives().get('icon');
   if (!iconRenderer) return undefined;
   return (name: string, size: number, color: string) => {
@@ -197,6 +204,16 @@ function renderNode(
   // --- Translate CSS styles to RN ---
   if (restProps.style && typeof restProps.style === 'object') {
     restProps.style = cssToNative(restProps.style as Record<string, unknown>).style;
+  }
+
+  if (node.type === 'icon') {
+    const registered = svc.plugins.getIconRenderer();
+    if (registered) {
+      restProps._tokens = {
+        ...((restProps._tokens as Record<string, unknown> | undefined) ?? {}),
+        _iconRenderer: registered,
+      };
+    }
   }
 
   // --- Wire $bindState bindings to onChange ---
@@ -345,7 +362,7 @@ function renderNode(
 
 // --- Main component ---
 
-export function MythikRenderer({ spec, config, instance, autoDeviceContext = true, fetcher, autoSkeleton = true, reveal, screenId }: MythikRendererProps) {
+export function MythikRenderer({ spec, config, instance, autoDeviceContext = true, fetcher, urlResolver, autoSkeleton = true, reveal, screenId }: MythikRendererProps) {
   const effectiveConfig = config ?? DEFAULT_MYTHIK_CONFIG;
   const svc = React.useMemo(() => {
     if (instance) return instance;
@@ -384,9 +401,10 @@ export function MythikRenderer({ spec, config, instance, autoDeviceContext = tru
       rateLimiter: svc.security?.rateLimiter,
       formEngine,
       fetcher,
+      urlResolver,
       middleware: revealRuntime ? [revealRuntime.middleware] : undefined,
     });
-  }, [svc, formEngine, fetcher, revealRuntime]);
+  }, [svc, formEngine, fetcher, urlResolver, revealRuntime]);
 
   // Transaction engine
   const txEngine = React.useMemo(() => {
@@ -470,6 +488,7 @@ export function MythikRenderer({ spec, config, instance, autoDeviceContext = tru
       dispatcher,
       protectionRegistry: svc.protectionRegistry,
       fetcher,
+      urlResolver,
       reveal: revealRuntime ? {
         dataSources: {
           onDataSourceEvent(event) {
@@ -484,7 +503,7 @@ export function MythikRenderer({ spec, config, instance, autoDeviceContext = tru
       } : undefined,
     });
     return () => runtime.unmount();
-  }, [spec, dispatcher, svc, fetcher, revealRuntime]);
+  }, [spec, dispatcher, svc, fetcher, urlResolver, revealRuntime]);
 
   // Execute initial actions on mount
   React.useEffect(() => {

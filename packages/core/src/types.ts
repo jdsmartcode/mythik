@@ -436,11 +436,20 @@ export type EventBinding = ActionBinding | TransactionBinding | Array<ActionBind
 
 // --- Repeat ---
 
+export interface RepeatLayoutConfig {
+  direction?: 'vertical' | 'horizontal';
+  gap?: number;
+  wrap?: boolean;
+  align?: string;
+  justify?: string;
+}
+
 export interface RepeatConfig {
   statePath?: string;
   source?: unknown; // Expression that resolves to an array (e.g., $array: 'slice')
   count?: Expression;
   key?: string;
+  layout?: RepeatLayoutConfig;
   // --- GroupBy (client-side) ---
   /** Field name to group by. Enables client-side grouping. */
   groupBy?: string;

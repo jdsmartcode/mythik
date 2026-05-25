@@ -83,6 +83,24 @@ describe('Select', () => {
     render(<Select label="Category" options={options} />);
     expect(screen.getByText('Category')).toBeTruthy();
   });
+
+  it('maps catalog-shaped options with labelKey and valueKey on RN', () => {
+    render(<Select value={2 as any} options={[{ id: 2, nombre: 'Alineamiento' } as any]} labelKey="nombre" valueKey="id" />);
+    expect(screen.getByText('Alineamiento')).toBeTruthy();
+  });
+
+  it('treats zero as selected on RN', () => {
+    render(<Select value={0 as any} options={[{ value: 0, label: 'Sin prioridad' } as any]} placeholder="Seleccione" />);
+    expect(screen.getByText('Sin prioridad')).toBeTruthy();
+  });
+
+  it('emits string option value for existing string options on RN', () => {
+    const onChange = vi.fn();
+    render(<Select options={[{ value: '2', label: 'Alineamiento' }]} onChange={onChange} />);
+    fireEvent.click(screen.getByText('Select...'));
+    fireEvent.click(screen.getByText('Alineamiento'));
+    expect(onChange).toHaveBeenCalledWith('2');
+  });
 });
 
 describe('Checkbox', () => {

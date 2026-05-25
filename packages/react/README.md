@@ -118,7 +118,13 @@ const specStore = new MemorySpecStore({
 });
 
 export default function App() {
-  return <MythikApp appSpec={appSpec} specStore={specStore} />;
+  return (
+    <MythikApp
+      appSpec={appSpec}
+      specStore={specStore}
+      apiBaseUrl="http://localhost:3010"
+    />
+  );
 }
 ```
 
@@ -126,6 +132,13 @@ Replace `MemorySpecStore` with `SupabaseSpecStore` or a `SqlSpecStore`
 from `mythik/server` backed by SQL Server, PostgreSQL, MySQL, or
 SQLite. The host file does not change as the app grows from 2 screens
 to 200.
+
+`apiBaseUrl` is the host-level base for framework-owned runtime fetches.
+Specs can keep URLs relative (`/api/orders`, `/api/catalog/services`)
+and the renderer resolves them before URL guards, auth interceptors, and
+fetch execution. When web auth is enabled and `authDomains` is omitted or
+empty, the exact origin of `apiBaseUrl` becomes the default auth target;
+same-host services on other ports do not inherit that token.
 
 ## How the renderer works
 

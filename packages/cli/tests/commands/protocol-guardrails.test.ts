@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MemorySpecStore } from 'mythik';
 import { runPush } from '../../src/commands/push.js';
 import { runPatch } from '../../src/commands/patch.js';
+import { protocolMetadata } from '../../src/commands/protocol.js';
 
 const spec = {
   root: 'page',
@@ -12,6 +13,28 @@ const spec = {
 };
 
 describe('agent protocol guardrails', () => {
+  it('extends protocol metadata with warnings and replacement details', () => {
+    const metadata = protocolMetadata('push', { author: 'codex' }, true, {
+      replacement: { kind: 'full', existing: true, bulk: false },
+      warnings: [
+        {
+          code: 'MYTHIK_AGENT_FULL_REPLACEMENT',
+          message: 'Full replacement completed.',
+        },
+      ],
+    });
+
+    expect(metadata.protocol).toMatchObject({
+      mode: 'strict',
+      operation: 'push',
+      versioned: true,
+      author: 'codex',
+      allowUnversioned: false,
+      replacement: { kind: 'full', existing: true, bulk: false },
+    });
+    expect(metadata.protocol.warnings).toHaveLength(1);
+  });
+
   it('requires author or allowUnversioned for new push writes', async () => {
     const store = new MemorySpecStore();
 
