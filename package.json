@@ -2,7 +2,7 @@
   "name": "mythik-workspace",
   "private": true,
   "license": "Apache-2.0",
-  "author": "Jorge Jiménez <jjimenez@jdsmartcode.com> (https://jdsmartcode.com)",
+  "author": "Jorge Jimenez <jjimenez@jdsmartcode.com> (https://jdsmartcode.com)",
   "scripts": {
     "test": "vitest run && pnpm --filter mythik typecheck && pnpm --filter mythik build && pnpm --filter mythik-react typecheck && pnpm --filter mythik-cli typecheck && pnpm --filter mythik-server typecheck",
     "test:watch": "vitest",

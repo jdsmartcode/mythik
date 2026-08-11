@@ -658,7 +658,7 @@ and on
 
 ## Authors
 
-Mythik was created, designed and is maintained by **Jorge Jiménez** —
+Mythik was created, designed and is maintained by **Jorge Jimenez** —
 Solution Architect at [JD SmartCode](https://jdsmartcode.com), with 20+ years
 architecting mission-critical systems for institutions including the World Bank
 Group, IDB Invest, the Caribbean Development Bank and PAHO.
@@ -675,6 +675,6 @@ See [AUTHORS](AUTHORS) for full copyright and attribution details.
 
 ## License
 
-Copyright 2026 Jorge Jiménez / JD SmartCode.
+Copyright 2026 Jorge Luis Carlos Jimenez / JD SmartCode.
 
 Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
