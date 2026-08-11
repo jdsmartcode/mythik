@@ -652,10 +652,29 @@ patterns emerge.
 ## Releases
 
 Release notes and patch details are published in the
-[CHANGELOG](https://github.com/mldixdev/mythik/blob/main/CHANGELOG.md)
+[CHANGELOG](https://github.com/jdsmartcode/mythik/blob/main/CHANGELOG.md)
 and on
-[GitHub Releases](https://github.com/mldixdev/mythik/releases).
+[GitHub Releases](https://github.com/jdsmartcode/mythik/releases).
+
+## Authors
+
+Mythik was created, designed and is maintained by **Jorge Jiménez** —
+Solution Architect at [JD SmartCode](https://jdsmartcode.com), with 20+ years
+architecting mission-critical systems for institutions including the World Bank
+Group, IDB Invest, the Caribbean Development Bank and PAHO.
+
+Mythik is an original open-source project of **JD SmartCode**. It powers the
+company's own SmartHub product suite in production, and is released to the
+engineering community under the Apache-2.0 license.
+
+- Project home: <https://mythik.dev>
+- Company: <https://jdsmartcode.com>
+- Contact: jjimenez@jdsmartcode.com
+
+See [AUTHORS](AUTHORS) for full copyright and attribution details.
 
 ## License
 
-Apache-2.0.
+Copyright 2026 Jorge Jiménez / JD SmartCode.
+
+Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
